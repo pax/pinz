@@ -11,6 +11,7 @@ export function readConfig(script, win = globalThis) {
     email: pick('email') || '',
     root: pick('root') || '',
     annotate: String(pick('annotate')) !== 'false',
+    markers: String(pick('markers')) !== 'false',
     queryKeys: list(pick('queryKeys')),
     lang: pick('lang') || '',
     version: pick('version') || '',

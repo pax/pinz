@@ -8,12 +8,19 @@ button{min-height:36px;padding:4px 12px;border:1px solid var(--bd);border-radius
 button.pri{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
 button:disabled{opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.launcher{position:fixed;right:16px;bottom:16px;z-index:2147483646;min-height:44px;padding:8px 16px;border-radius:22px;background:var(--ac);color:var(--acfg);border-color:var(--ac);box-shadow:0 2px 10px #0004}
+.launcher{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ac);color:var(--acfg);border-color:var(--ac);box-shadow:0 2px 10px #0004}
+.badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid var(--bg);box-sizing:content-box}
+.badge.dot{min-width:0;width:8px;height:8px;padding:0;background:#12805c}
+.mode{display:flex;align-items:center;gap:6px;margin:0 8px 0 auto;font-weight:400;font-size:13px}
+.mode[hidden]{display:none}
+.mk{position:fixed;inset:0;z-index:2147483645;pointer-events:none}
+.mk button{position:fixed;pointer-events:auto;width:24px;height:24px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e8590c;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006}
 .panel{position:fixed;right:16px;bottom:72px;z-index:2147483647;width:380px;max-width:calc(100vw - 32px);max-height:min(640px,calc(100vh - 96px));overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 30px #0005;padding:12px}
 .panel[hidden],.launcher[hidden]{display:none}
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .head h2{margin:0;font-size:16px}
-.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tabs button{flex:1 1 0;min-width:0;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button[aria-selected=true]{background:var(--soft);font-weight:600;border-color:var(--ac)}
 label{display:block;margin:8px 0 2px;font-weight:600}
 textarea,input[type=email]{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg)}

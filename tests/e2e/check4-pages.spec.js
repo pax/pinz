@@ -1,6 +1,6 @@
 // Handoff check 4: document scoping, cross-page list, jumps, backup and restore in another profile, legacy CSV, highlighting disabled.
 import { test, expect } from '@playwright/test';
-import { go, openPanel, closePanel, selectText, tool, hlCount, notePanel, pickWithMouse, saveNote, addPageNote, captureMail, mails, parseMail } from './helpers.js';
+import { annotateOn, go, openPanel, closePanel, selectText, tool, hlCount, notePanel, pickWithMouse, saveNote, addPageNote, captureMail, mails, parseMail } from './helpers.js';
 import fs from 'node:fs/promises';
 
 const LEGACY = '﻿id,created,url,title,comment,selection,viewport,status,selector\r\n'
@@ -8,7 +8,7 @@ const LEGACY = '﻿id,created,url,title,comment,selection,viewport,status,select
   + 'L2,2026-01-02T10:00:00.000Z,http://127.0.0.1:8741/about.html,Old two,second,,1x1,open,\r\n';
 
 async function listCount(page, scope) {
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await page.getByRole('button', { name: scope === 'site' ? 'Whole site' : 'This page', exact: true }).click();
   await page.waitForTimeout(250);
   return notePanel(page).count();
@@ -31,6 +31,7 @@ async function seed(page) {
 }
 
 test('document scoping and cross-page list; jumps back to text and element targets', async ({ page }) => {
+  await annotateOn(page);
   await seed(page);
   // about: this page = 2 (highlight + page note), whole site = 5
   expect(await listCount(page, 'page')).toBe(2);
@@ -67,9 +68,10 @@ test('document scoping and cross-page list; jumps back to text and element targe
 });
 
 test('Email action: uses scope and search; recipient from data-email; long list downloads the CSV first', async ({ page }) => {
+  await annotateOn(page);
   await captureMail(page);
   await seed(page);
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await page.locator('summary', { hasText: 'Export and import' }).click();
   // the menu order
   expect(await page.locator('details .row > button').allTextContents()).toEqual(
@@ -96,7 +98,7 @@ test('Email action: uses scope and search; recipient from data-email; long list 
   // long list: the CSV is downloaded and the mail has whole items and the file line
   await page.getByRole('searchbox').fill('');
   for (const n of [1, 2, 3]) await addPageNote(page, `long${n} ` + 'word '.repeat(120));
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await page.getByRole('button', { name: 'Whole site', exact: true }).click();
   await page.locator('summary', { hasText: 'Export and import' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Email', exact: true }).click()]);
@@ -110,8 +112,9 @@ test('Email action: uses scope and search; recipient from data-email; long list 
 });
 
 test('JSON backup restores in another browser profile; a second restore adds nothing', async ({ page, browser }) => {
+  await annotateOn(page);
   await seed(page);
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await page.locator('summary', { hasText: 'Export and import' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^JSON backup/ }).click()]);
   const path = await dl.path();
@@ -123,6 +126,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
 
   const ctx2 = await browser.newContext();
   const p2 = await ctx2.newPage();
+  await annotateOn(p2);
   await go(p2, '/about.html');
   expect(await listCount(p2, 'site')).toBe(0);
   await p2.locator('summary', { hasText: 'Export and import' }).click();
@@ -139,7 +143,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
   await expect(p2.locator('.outline.flash')).toHaveCount(1);
   // second restore: no change
   await go(p2, '/about.html');
-  await openPanel(p2, 'My annotations');
+  await openPanel(p2, 'All notes');
   await p2.getByRole('button', { name: 'Whole site', exact: true }).click();
   await p2.locator('summary', { hasText: 'Export and import' }).click();
   await p2.locator('input[data-pinz-file=backup]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(json) });
@@ -153,7 +157,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
 
 test('legacy dev-notes CSV: import twice gives no duplicates', async ({ page }) => {
   await go(page, '/about.html');
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await page.getByRole('button', { name: 'Whole site', exact: true }).click();
   await page.locator('summary', { hasText: 'Export and import' }).click();
   const file = { name: 'dev-notes.csv', mimeType: 'text/csv', buffer: Buffer.from(LEGACY) };
@@ -169,6 +173,7 @@ test('legacy dev-notes CSV: import twice gives no duplicates', async ({ page }) 
 });
 
 test('text highlighting disabled (data-annotate="false"): list, notes and backup still work', async ({ page }) => {
+  await annotateOn(page);
   const reqs = [];
   page.on('request', (r) => reqs.push(new URL(r.url()).pathname));
   // a highlight made earlier on another page stays listed
@@ -199,6 +204,6 @@ test('text highlighting disabled (data-annotate="false"): list, notes and backup
   await expect(tool(page, 'remove')).toBeVisible();
   // the shared list on the plain page lists a highlight without painting it
   await go(page, '/plain.html');
-  await openPanel(page, 'My annotations');
+  await openPanel(page, 'All notes');
   await expect(page.locator('.panel')).toContainText('Highlights are not active on this page');
 });

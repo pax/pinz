@@ -3,9 +3,11 @@
 Pinz is a self-hosted JavaScript widget for sites that want general feedback and page annotations.
 A visitor can send feedback to the site owner without an account. The same visitor can keep highlights and notes in the browser. The two actions are separate.
 
-- **Send feedback**: a short form (general feedback or this page). It opens the visitor's email app with the text filled in. v1 is JavaScript only: there is no server part.
+- **Launcher**: a round pin button with a count of the open notes of the page. The first click also turns on **Highlight text** (switch in the panel header; it stays on for the browser tab). Before that, Pinz only paints stored highlights and never opens the text toolbar.
+- **Feedback**: a short form (general feedback or this page). It opens the visitor's email app with the text filled in. v1 is JavaScript only: there is no server part.
 - **Notes and highlights**: private, stored in the visitor's browser (IndexedDB). They never leave the browser unless the visitor sends one.
-- **My annotations**: one list for the page or the whole site, with search, jump back to the target, **Download CSV**, **Email**, JSON backup and restore, Markdown.
+- **This page**: private page and element notes. A noted element gets a dashed outline and a pin that opens its note.
+- **All notes**: one list for the page or the whole site, with search, jump back to the target, **Download CSV**, **Email**, JSON backup and restore, Markdown.
 
 Text highlights use [Penciled](https://github.com/marcellosso/penciled) 0.5.3 (MIT). Design decisions are in `docs/spec.md`. Test results are in `docs/verification.md`.
 
@@ -50,9 +52,10 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 | --- | --- | --- |
 | `data-site` | yes | Site key. Scopes all local data. |
 | `data-endpoint` | no | Parked. URL for a feedback `POST` to the parked receiver (see below). Not used in v1. |
-| `data-email` | no | Recipient of the email handoff (**Send feedback** and **Email** in My annotations). Without it, the email opens with no recipient and the visitor fills it in. |
+| `data-email` | no | Recipient of the email handoff (**Feedback** and **Email** in All notes). Without it, the email opens with no recipient and the visitor fills it in. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
-| `data-annotate` | no | `false` turns text highlights off. My annotations, notes and exports still work. A page can also set `data-pinz-annotate="false"` on the root. |
+| `data-annotate` | no | `false` turns text highlights off. All notes, notes and exports still work. A page can also set `data-pinz-annotate="false"` on the root. |
+| `data-markers` | no | `false` turns off the outline and the pin on noted elements. |
 | `data-query-keys` | no | Comma list of query parameters that identify a page (example `dataset`). Other parameters are dropped from the page key and the saved link. |
 | `data-lang` | no | `en` or `ro`. Default: `<html lang>`, else `en`. |
 | `data-version` | no | Content or build version, stored with each item and submission. |

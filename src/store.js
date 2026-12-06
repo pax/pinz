@@ -26,9 +26,12 @@ async function run(store, mode, fn) {
   });
 }
 
+// Item writes fire 'pinz:items' (badge and markers redraw).
+const changed = (r) => (dispatchEvent(new Event('pinz:items')), r);
+
 export const store = {
-  putItem: (item) => run('items', 'readwrite', (s) => s.put(item)),
-  deleteItem: (id) => run('items', 'readwrite', (s) => s.delete(id)),
+  putItem: (item) => run('items', 'readwrite', (s) => s.put(item)).then(changed),
+  deleteItem: (id) => run('items', 'readwrite', (s) => s.delete(id)).then(changed),
   getItem: (id) => run('items', 'readonly', (s) => s.get(id)),
   listItems: (site) => run('items', 'readonly', (s) => s.index('site').getAll(site)),
   listItemsByPage: async (site, key) => (await run('items', 'readonly', (s) => s.index('pageKey').getAll(key))).filter((i) => i.site === site),

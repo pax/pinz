@@ -117,7 +117,7 @@ export function render(el) {
     h('fieldset', {}, h('legend', {}, t('scope')), radio('site', t('scopeSite')), radio('page', t('scopePage'))),
     sum,
     h('label', { for: 'pz-msg' }, t('message')), msg,
-    h('label', { for: 'pz-email' }, t('email')), mail,
+    useApi && [h('label', { for: 'pz-email' }, t('email')), mail],
     h('div', { class: 'hp' }, hp),
     !useApi && h('p', { class: 'mut' }, t('mailtoHint')),
     fb.error && h('p', { class: 'err', role: 'alert' }, fb.error),

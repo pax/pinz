@@ -28,10 +28,14 @@ export default function init(Pinz) {
 
   const storage = makeStorage(store, cfg.site);
 
-  function start() {
+  // Annotation mode on: Penciled edits. Mode off: read-only when the page has stored highlights, else no Penciled at all (spec D13).
+  let gen = 0;
+  async function start() {
+    const g = ++gen;
     if (an) { an.destroy(); an = null; }
     const c = Pinz.context();
-    if (!supported || c.root.getAttribute('data-pinz-annotate') === 'false') return Pinz.renderTabs();
+    const on = Pinz.mode.on();
+    if (!supported || c.root.getAttribute('data-pinz-annotate') === 'false' || (!on && !(await store.listHighlights(c.documentId)).length) || g !== gen) return Pinz.renderTabs();
     const ids = { site: cfg.site, documentId: c.documentId, pageKey: c.pageKey, cleanUrl: c.cleanUrl, title: c.title, version: cfg.version };
     const find = async (a) => (await store.listItemsByPage(cfg.site, c.pageKey)).find((i) => i.kind === 'text' && i.documentId === c.documentId && i.annotationId === a.id);
     const ensure = async (a) => (await find(a)) || (await store.putItem(newTextItem(uuid(), ids, a)));
@@ -48,7 +52,7 @@ export default function init(Pinz) {
       });
     }
     const instance = (an = annotate(c.root, {
-      documentId: c.documentId, storage, saveDelay: 0, colors, readOnly: cfg.readOnly, noteIndicator: 'underline', notePreview: 'hover', theme: 'auto',
+      documentId: c.documentId, storage, saveDelay: 0, colors, readOnly: cfg.readOnly || !on, noteIndicator: 'underline', notePreview: 'hover', theme: 'auto',
       labels: penciledLabels(), actions,
       onCreate: (a) => { queue(() => ensure(a)); refresh(); },
       onUpdate: (a) => { queue(async () => { const i = await find(a); await store.putItem(i ? { ...i, quote: a.quote, updatedAt: new Date().toISOString() } : newTextItem(uuid(), ids, a)); }); refresh(); },
@@ -68,5 +72,6 @@ export default function init(Pinz) {
   }
   Pinz.annotate = { an: () => an, settled: () => chain, reinit: start };
   addEventListener('pinz:navigate', () => start());
+  addEventListener('pinz:mode', () => start());
   start();
 }

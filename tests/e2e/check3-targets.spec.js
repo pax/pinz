@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 import { go, openPanel, uid, notePanel, pickWithMouse, saveNote, captureMail, mails, parseMail } from './helpers.js';
 
 const noteState = async (page, text) => {
-  await openPanel(page, 'Notes on this page');
-  await page.locator('[role=tab]', { hasText: 'Notes on this page' }).click(); // redraw
+  await openPanel(page, 'This page');
+  await page.locator('[role=tab]', { hasText: 'This page' }).click(); // redraw
   const li = notePanel(page).filter({ hasText: text });
   await expect(li).toHaveCount(1);
   const txt = await li.innerText();
@@ -79,7 +79,7 @@ test.describe('resolver on a real page', () => {
   test('row note: shuffled or removed rows never resolve to another row', async ({ page }) => {
     await go(page, '/dataset.html?dataset=POP105A');
     // pick the whole row: hover a cell, ArrowUp to <tr>, Enter
-    await openPanel(page, 'Notes on this page');
+    await openPanel(page, 'This page');
     await page.getByRole('button', { name: 'Pick an element' }).click();
     await page.locator('.bar').waitFor();
     await page.waitForTimeout(100);
@@ -159,7 +159,7 @@ test.describe('resolver on a real page', () => {
     await pickWithMouse(page, page.locator('#x1234567'));
     await saveNote(page, 'n-gen');
     // send the note by email: no generated id appears in the text
-    await openPanel(page, 'Notes on this page');
+    await openPanel(page, 'This page');
     await notePanel(page).filter({ hasText: 'n-gen' }).getByRole('button', { name: 'Send' }).click();
     await page.getByRole('button', { name: 'Open email', exact: true }).click();
     await expect.poll(async () => (await mails(page)).length).toBe(1);
@@ -173,7 +173,7 @@ test.describe('resolver on a real page', () => {
 test.describe('picker and normal use', () => {
   test('mouse pick does not click the page; page works after pick mode closes', async ({ page }) => {
     await go(page, '/form.html');
-    await openPanel(page, 'Notes on this page');
+    await openPanel(page, 'This page');
     await page.getByRole('button', { name: 'Pick an element' }).click();
     await page.locator('.bar').waitFor();
     await page.waitForTimeout(100);
@@ -220,7 +220,7 @@ test.describe('picker and normal use', () => {
     await go(page, '/links.html');
     await page.locator('.launcher').focus();
     await page.keyboard.press('Enter');
-    await page.locator('[role=tab]', { hasText: 'Notes on this page' }).focus();
+    await page.locator('[role=tab]', { hasText: 'This page' }).focus();
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Pick an element' }).focus();
     await page.keyboard.press('Enter');
@@ -258,14 +258,14 @@ test.describe('touch', () => {
     await captureMail(page);
     await go(page, '/form.html');
     await page.locator('.launcher').tap();
-    await page.locator('[role=tab]', { hasText: 'Send feedback' }).tap();
+    await page.locator('[role=tab]', { hasText: 'Feedback' }).tap();
     await page.getByLabel('Message').tap();
     await page.getByLabel('Message').fill(msg);
     await page.getByRole('button', { name: 'Open email', exact: true }).tap();
     await expect.poll(async () => (await mails(page)).length).toBe(1);
     expect(parseMail((await mails(page))[0]).body).toContain(msg);
     // picker: a tap on a page button picks it and does not press it
-    await page.locator('[role=tab]', { hasText: 'Notes on this page' }).tap();
+    await page.locator('[role=tab]', { hasText: 'This page' }).tap();
     await page.getByRole('button', { name: 'Pick an element' }).tap();
     await page.locator('.bar').waitFor();
     await page.waitForTimeout(150);

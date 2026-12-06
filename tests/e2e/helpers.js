@@ -8,6 +8,8 @@ export async function ready(page) {
   await page.locator('.launcher').waitFor();
   await page.waitForTimeout(300);
 }
+// Annotation mode on for the tab session (the launcher click does the same). Call before go().
+export const annotateOn = (page) => page.addInitScript(() => { try { sessionStorage.setItem('pinz.mode.demo', 'on'); } catch {} });
 export async function go(page, path) { await page.goto(path); await ready(page); }
 export async function openPanel(page, tab) {
   if (!(await page.locator('.panel').isVisible())) await page.locator('.launcher').click();
@@ -51,7 +53,7 @@ export function parseMail(url) {
 }
 
 export async function sendFeedback(page, message, { scope } = {}) {
-  await openPanel(page, 'Send feedback');
+  await openPanel(page, 'Feedback');
   if (scope) await page.getByLabel(scope).check();
   await page.getByLabel('Message').fill(message);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -59,7 +61,7 @@ export async function sendFeedback(page, message, { scope } = {}) {
 export const notePanel = (page) => page.locator('.panel li.note');
 
 export async function addPageNote(page, text) {
-  await openPanel(page, 'Notes on this page');
+  await openPanel(page, 'This page');
   await page.getByRole('button', { name: 'Add page note' }).click();
   await page.locator('.panel textarea').fill(text);
   await page.locator('.panel').getByRole('button', { name: 'Save', exact: true }).click();
@@ -68,7 +70,7 @@ export async function addPageNote(page, text) {
 
 // Pick an element with the mouse: start the picker, hover the element, click it.
 export async function pickWithMouse(page, locator) {
-  await openPanel(page, 'Notes on this page');
+  await openPanel(page, 'This page');
   await page.getByRole('button', { name: 'Pick an element' }).click();
   await page.locator('.bar').waitFor();
   await page.waitForTimeout(100);

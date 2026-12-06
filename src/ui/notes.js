@@ -8,7 +8,7 @@ import { startPicker, flash } from '../picker.js';
 import * as shell from './shell.js';
 import { openFeedback } from './feedback.js';
 
-const view = { el: null, adding: null, editId: null, delId: null, focus: '' };
+const view = { el: null, adding: null, editId: null, delId: null, focus: '', show: '' };
 const now = () => new Date().toISOString();
 
 function pick(onEl) {
@@ -43,7 +43,11 @@ async function draw() {
   kids.push(h('ul', { class: 'notes' }, items.map(row)));
   el.replaceChildren(...kids);
   if (view.focus) { el.querySelector(`[data-f="${view.focus}"]`)?.focus(); view.focus = ''; }
+  if (view.show) { const li = el.querySelector(`[data-id="${view.show}"]`); li?.scrollIntoView({ block: 'nearest' }); li?.focus(); view.show = ''; }
 }
+
+// A marker pin opens the tab, scrolls to the note and focuses it.
+export function showNote(id) { view.show = id; shell.open('notes'); }
 
 const focusEditor = () => view.el?.querySelector('textarea')?.focus();
 
@@ -75,7 +79,7 @@ function row(it) {
     flash(shell.shell.root, r.el);
   } }, t('show')));
   if (isEl && state !== 'resolved') acts.push(h('button', { type: 'button', onclick: () => pick((n) => save({ ...it, target: build(n, ctx.id.rootSel) })) }, t('reattach')));
-  return h('li', { class: 'note' + (it.status === 'done' ? ' done' : '') },
+  return h('li', { class: 'note' + (it.status === 'done' ? ' done' : ''), 'data-id': it.id, tabindex: '-1' },
     h('div', { class: 'meta' }, isEl ? `${t('kindElement')}: ${label}` : t('kindPage'), state && state !== 'resolved' && h('span', { class: 'warn' }, ' · ' + t(state === 'ambiguous' ? 'ambiguous' : 'notFound'))),
     h('p', { class: 'txt' }, it.note),
     h('div', { class: 'acts' }, acts.flat()),

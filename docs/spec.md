@@ -7,7 +7,7 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 | # | Decision | Why | Cost of the alternative |
 |---|---|---|---|
 | D1 | **Parked 2026-12-06 by owner decision.** v1 is JavaScript only; feedback and lists go out by email (`mailto:`), CSV or JSON backup. The reference receiver and inbox stay in `receiver/` (**PHP 8.1+ with PDO SQLite**, no framework), unchanged, for later. Original decision: | The pilot `ins.gov2.ro` is static files on DreamHost, which runs PHP only. A same-origin receiver there must be PHP. `php -S` also gives the one-command local start. | A Node or Python receiver cannot run on DreamHost. It needs a second origin (CORS, cookies, a VPS service) for the pilot. |
-| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, feedback, notes, the label of the list tab) plus two lazy ES modules with shared chunks (`dist/chunk-*.js`): `pinz-list.js` (My annotations, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page) and `pinz-annotate.js` (Penciled + sync; loaded only when annotation is on and `CSS.highlights` exists). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
+| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, launcher and badge, feedback, notes, the label of the list tab) plus three lazy ES modules with shared chunks (`dist/chunk-*.js`): `pinz-list.js` (All notes, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page), `pinz-annotate.js` (Penciled + sync; loaded when annotation mode is on or the page has highlights, and `CSS.highlights` exists; D13) and `pinz-markers.js` (element outlines and pins; loaded when the page has an element note). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
 | D3 | Pin `penciled` to **exactly 0.5.3** (MIT, verified 2026-12-06). Bundle it with its dependency `@floating-ui/dom`. Keep both license texts in `dist/licenses/` and the legal comments in the bundle. | Handoff: pin the verified version, keep the notice, serve it from our own host. | — |
 | D4 | Local storage is **IndexedDB**, database `pinz`, with one record per item. No localStorage for data. localStorage holds only the form draft and UI state. | Per-record writes. Two tabs cannot overwrite each other's items. The cross-page list reads closed pages. | A localStorage blob: last-writer-wins across tabs. |
 | D5 | Pinz UI renders in a **Shadow DOM** host. The Penciled toolbar stays in `document.body` (its default) with `styles.css` loaded on the page. | Isolates Pinz from site CSS. Penciled needs its CSS on the page in any case, because the page paints the highlights. | Penciled in the shadow root: its CSS must load twice. |
@@ -17,13 +17,14 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 | D9 | UI strings in **English and Romanian**. Language: `data-lang`, else `<html lang>`, else `en`. | The pilot is bilingual RO/EN. | — |
 | D10 | Inbox auth: **HTTP Basic, checked in PHP** against a `password_hash()` in a config file outside the web root. If no hash is configured, the inbox refuses every request (fail closed). DreamHost also allows `.htaccess` Basic auth in front. | Works the same with `php -S` and on DreamHost. Credentials stay server-side. | Session login form: more code, CSRF on login, password reset. |
 | D11 | Tests: **Playwright** (`@playwright/test`) for the acceptance checks, on Chromium, WebKit and Firefox. PHP receiver tests: plain PHP script `receiver/tests/run.php`, no PHPUnit. | The checks are browser behaviors. WebKit stands in for Safari. | — |
+| D13 | **Highlights on demand.** Penciled starts in `readOnly` mode, and only when the page has stored highlights. The first click on the launcher turns on **annotation mode** (Penciled editing) and stores it in `sessionStorage['pinz.mode.{site}']` (`on` or `off`). A switch in the panel header turns it off again (back to `readOnly`, or no Penciled when the page has no highlights). `pinz-annotate.js` loads only in these two cases. A cross-page jump (D7) needs only `readOnly`. Element markers (`pinz-markers.js`) load only when the page has an element note. | Before B6, the Penciled toolbar opened on every text selection at page load, before the visitor chose to use Pinz. A visitor who only reads must not see a tool. A page without highlights needs no 40 kB of Penciled. | Always on (B3 behavior): toolbar interrupts normal text selection (copy, search). A per-page opt-in attribute: the site owner decides, the visitor cannot. |
 | D12 | No git commits by the agents. The owner commits. | Repository has no first commit yet; the owner decides its shape. | — |
 
 ## 2. Repository layout
 
 ```
 package.json            # devDependencies only: esbuild, penciled@0.5.3 (exact), @playwright/test
-scripts/build.mjs       # esbuild: dist/pinz.js, dist/pinz-list.js, dist/pinz-annotate.js, dist/chunk-*.js, dist/penciled.css, dist/licenses/
+scripts/build.mjs       # esbuild: dist/pinz.js, dist/pinz-list.js, dist/pinz-annotate.js, dist/pinz-markers.js, dist/chunk-*.js, dist/penciled.css, dist/licenses/
 scripts/serve.mjs       # npm start: Node static server (port 8787): demo/ and /pinz/* from dist/
 src/                    # widget source (ES modules)
 dist/                   # build output (gitignored)
@@ -57,7 +58,8 @@ docs/
 | `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses the email handoff. |
 | `data-email` | no | Recipient for the `mailto:` handoff (**Send feedback**, **Email** in the list, per-item **Email**). Without it, the email has no recipient. The **Send feedback** tab is shown in both cases. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
-| `data-annotate` | no | `true` (default) loads text highlights. `false` disables them. The page can also opt out with `data-pinz-annotate="false"` on the root. |
+| `data-annotate` | no | `true` (default) allows text highlights (annotation mode, D13). `false` disables them. The page can also opt out with `data-pinz-annotate="false"` on the root. |
+| `data-markers` | no | `true` (default) marks each element note that resolves: a dashed outline (attribute `data-pinz-marked` on the element) and a pin button in the Pinz layer. `false` turns the markers off. |
 | `data-query-keys` | no | Comma list of query parameters that identify content (example `dataset`). All other parameters are dropped from the page key and the clean URL. |
 | `data-lang` | no | `en` or `ro`. |
 | `data-version` | no | Build or content version. Stored with each item and submission. |
@@ -73,6 +75,13 @@ Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`.
 - `pageKey` = `PinzConfig.pageKey(location)` when given; else path + `?` + allowed parameters (sorted, URL-encoded) + `#` + `routeKey(location)` when given.
 - `rootId` = the root element `id`, else the root selector string.
 - Penciled `documentId` = `pinz:{site}:{pageKey}:{rootId}`.
+
+## 4a. Launcher, badge, markers
+
+- The launcher is a round icon button. Accessible name: `Feedback and notes` (`Feedback și notițe`), with `, {n} open notes on this page` when items are open, or `, all notes on this page are done` (a dot, no number) when all are done. The count covers items of the current `pageKey` with status `open`, of all three kinds. It updates after each item write (`pinz:items` event from the store) and after navigation.
+- Tabs: **Feedback**, **This page**, **All notes** (`Feedback`, `Pagina`, `Toate notițele`). They fit on one row.
+- Pins: a `button` in a fixed layer of the Pinz shadow root, at the top-right corner of the element. They follow `resize`, `scroll` (one `requestAnimationFrame` per frame) and DOM changes in the content root (`MutationObserver`, throttled to 150 ms). A click opens **This page**, scrolls to the note and focuses it.
+- The reply-email field of the feedback form shows only when `data-endpoint` is set.
 
 ## 5. Element targets
 

@@ -43,8 +43,25 @@ function init() {
   addEventListener('popstate', () => check());
   addEventListener('hashchange', () => check());
 
-  shell.mount();
+  // Annotation mode (spec D13): kept for the tab session. The first click on the launcher turns it on.
+  const mkey = 'pinz.mode.' + ctx.cfg.site;
+  let mv = null;
+  try { mv = sessionStorage.getItem(mkey); } catch {}
+  const mode = {
+    avail: () => ctx.cfg.annotate && !!(window.CSS && CSS.highlights) && rootEl().getAttribute('data-pinz-annotate') !== 'false',
+    on: () => mv === 'on',
+    set(on) {
+      mv = on ? 'on' : 'off';
+      try { sessionStorage.setItem(mkey, mv); } catch {}
+      window.dispatchEvent(new Event('pinz:mode'));
+      shell.refresh();
+    },
+    launch() { if (mv === null && mode.avail()) mode.set(true); },
+  };
+
+  shell.mount({ mode });
   window.Pinz = {
+    mode,
     version: VERSION,
     open: (tab) => shell.open(tab),
     close: shell.close,
@@ -55,13 +72,46 @@ function init() {
     store,
     openFeedback: feedback.openFeedback,
     addTab: (tab) => shell.addTab(tab),
-    renderTabs: shell.refresh,
+    renderTabs: () => { if (shell.activeId() === 'annotations') shell.refresh(); }, // only the list shows highlight state; other tabs must not redraw under the visitor
     shell: { root: shell.shell.root, host: shell.shell.host },
     t,
   };
 
-  // pinz-annotate.js: only when annotation is on and the browser has the Highlight API.
-  if (hasSrc && ctx.cfg.annotate && window.CSS && CSS.highlights) import(lazy('pinz-annotate.js')).then((m) => m.default(window.Pinz)).catch((e) => console.debug('Pinz: annotate not loaded', e));
+  // pinz-annotate.js loads only when annotation mode is on or the page has stored highlights (D13). It handles later mode and page changes itself.
+  let annP;
+  const ensureAnnotate = async () => {
+    if (annP || !hasSrc || !mode.avail()) return;
+    try {
+      if (!mode.on() && !(await store.listHighlights(ctx.id.documentId)).length) return;
+      annP ||= import(lazy('pinz-annotate.js')).then((m) => m.default(window.Pinz));
+      await annP;
+    } catch (e) { annP = null; console.debug('Pinz: annotate not loaded', e); }
+  };
+  addEventListener('pinz:navigate', ensureAnnotate);
+  addEventListener('pinz:mode', ensureAnnotate);
+  ensureAnnotate();
+
+  // Badge and element markers follow the items of this page.
+  let seq = 0;
+  // Markers load (pinz-markers.js) only when the page has an element note.
+  let mkP;
+  const markers = () => (mkP ||= import(lazy('pinz-markers.js')).then((m) => m.start({
+    layer: shell.shell.root.appendChild(h('div', { class: 'mk' })),
+    onPin: (it) => notes.showNote(it.id), request: () => update(), root: rootEl, t,
+  })).catch((e) => { mkP = null; throw e; }));
+  const update = async () => {
+    const n = ++seq;
+    try {
+      const items = await store.listItemsByPage(ctx.cfg.site, ctx.id.pageKey);
+      if (n !== seq) return;
+      shell.setBadge(items.filter((i) => i.status === 'open').length, items.length);
+      const els = items.filter((i) => i.kind === 'element');
+      if (hasSrc && ctx.cfg.markers && (els.length || mkP)) { const m = await markers(); if (n === seq) m.sync(els); }
+    } catch {}
+  };
+  addEventListener('pinz:items', update);
+  addEventListener('pinz:navigate', () => { mkP?.then((m) => m.watch()); update(); });
+  update();
   try { if (hasSrc && sessionStorage.getItem('pinz.focus')) loadList(); } catch {} // D7: a jump from another page is waiting
 }
 

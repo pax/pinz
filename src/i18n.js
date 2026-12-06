@@ -1,7 +1,7 @@
 const S = {
   en: {
-    launcher: 'Feedback', title: 'Pinz', close: 'Close', cancel: 'Cancel', save: 'Save', remove: 'Remove',
-    tabFeedback: 'Send feedback', tabNotes: 'Notes on this page', tabList: 'My annotations', errLoad: 'This part of Pinz did not load. Close and open it again.',
+    launcher: 'Feedback and notes', launcherOpen: '{base}, {n} open notes on this page', launcherDone: '{base}, all notes on this page are done', pinNote: 'Open note: {label}', modeLabel: 'Highlight text', title: 'Pinz', close: 'Close', cancel: 'Cancel', save: 'Save', remove: 'Remove',
+    tabFeedback: 'Feedback', tabNotes: 'This page', tabList: 'All notes', errLoad: 'This part of Pinz did not load. Close and open it again.',
     scope: 'What is your feedback about?', scopeSite: 'General feedback', scopePage: 'This page',
     message: 'Message', email: 'Your email (optional, for a reply)', willSend: 'This will be sent with your message:',
     sumPage: 'Page', sumQuote: 'Quote', sumElement: 'Element',
@@ -19,8 +19,8 @@ const S = {
     mailSubject: '[{site}] Feedback ({n})', mailFull: 'The full list is in {file}. Please attach it.', statusOpen: 'Open',
   },
   ro: {
-    launcher: 'Feedback', title: 'Pinz', close: 'Închide', cancel: 'Anulează', save: 'Salvează', remove: 'Elimină',
-    tabFeedback: 'Trimite feedback', tabNotes: 'Notițe pe această pagină', tabList: 'Adnotările mele', errLoad: 'Această parte din Pinz nu s-a încărcat. Închide și deschide din nou.',
+    launcher: 'Feedback și notițe', launcherOpen: '{base}, {n} notițe deschise pe această pagină', launcherDone: '{base}, toate notițele de pe această pagină sunt gata', pinNote: 'Deschide notița: {label}', modeLabel: 'Evidențiază text', title: 'Pinz', close: 'Închide', cancel: 'Anulează', save: 'Salvează', remove: 'Elimină',
+    tabFeedback: 'Feedback', tabNotes: 'Pagina', tabList: 'Toate notițele', errLoad: 'Această parte din Pinz nu s-a încărcat. Închide și deschide din nou.',
     scope: 'Despre ce este feedbackul?', scopeSite: 'Feedback general', scopePage: 'Această pagină',
     message: 'Mesaj', email: 'Emailul tău (opțional, pentru răspuns)', willSend: 'Se trimite împreună cu mesajul:',
     sumPage: 'Pagina', sumQuote: 'Citat', sumElement: 'Element',

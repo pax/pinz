@@ -15,7 +15,7 @@ All three have the CSS Custom Highlight API, so the highlight tests ran on all t
 
 ## Acceptance checks (handoff, "Acceptance checks and delivery")
 
-Result of the last full run (B5, 2026-12-06): **54 passed, 0 failed** (18 tests per browser, 50.2 s). The receiver tests (old check 1, 4 tests per browser) moved to `tests/e2e/parked/` and are not run in v1 (D1).
+Result of the last full run (B6, 2026-12-07): **72 passed, 0 failed** (24 tests per browser, 57.5 s). B5 had 54 (18 per browser). Tab names in the older tests changed in B6: **Feedback**, **This page**, **All notes**. Tests that edit highlights set annotation mode first (`annotateOn` in `helpers.js` writes `sessionStorage['pinz.mode.demo']`). The receiver tests (old check 1, 4 tests per browser) moved to `tests/e2e/parked/` and are not run in v1 (D1).
 
 | Check | Spec file (`tests/e2e/`) | Tests | Chromium | WebKit | Firefox |
 | --- | --- | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Result of the last full run (B5, 2026-12-06): **54 passed, 0 failed** (18 tests 
 | 2. Highlights, notes, reload, changed text, no private request, feedback from a selection | `check2-highlights.spec.js` | 2 | pass | pass | pass |
 | 3. Picker (mouse, keyboard, touch), targets after reorder, duplicate, removal; normal page use | `check3-targets.spec.js` | 11 | pass | pass | pass |
 | 4. Scoping, cross-page list, jumps, backup and restore, legacy CSV, highlighting disabled | `check4-pages.spec.js` | 5 | pass | pass | pass |
+| 6. B6: launcher, badge, highlights on demand, markers, tabs | `check6-launcher.spec.js` | 6 | pass | pass | pass |
 | 5. Demo, docs, sizes, versions | this file, `README.md` | n/a | done | done | done |
 
 What each test proves:
@@ -54,6 +55,13 @@ What each test proves:
    - Legacy CSV (BOM, CRLF, a multiline quoted cell, two rows): "Imported 2. Duplicates: 0", then "Imported 0. Duplicates: 2". Still 2 items after a reload.
    - `data-annotate="false"` (`plain.html`): no `pinz-annotate.js` and no `penciled.css` request, no toolbar on a text selection, no highlight. The page note, the element note, the whole-site list (it lists the highlight of another page), the backup download (3 items) and the jump to the highlight on another page work. The list shows "Highlights are not active on this page".
 
+6. **Check 6 (B6).**
+   - Fresh `about.html`: a text selection opens no toolbar, and no `pinz-annotate.js` request is made. The launcher has `aria-label` and `title` "Feedback and notes". The first click turns the switch on; then a selection opens the toolbar and a highlight can be made. The switch off keeps the highlight painted and no toolbar opens.
+   - Mode persists: after the first click, `index.html` in the same tab has the switch on and the toolbar opens. With the switch off, a reload of the page with a highlight paints it (one `pinz-annotate.js` request, no toolbar) and a click on it shows its note. `index.html` (no highlights, switch off) makes no `pinz-annotate.js` request. The switch on loads it.
+   - Badge: hidden with no items; "2" and the name "Feedback and notes, 2 open notes on this page" after two page notes; "1" after one is done; a dot and "all notes on this page are done" after both are done; hidden on another page; the dot returns after a reload.
+   - Marker: a note on a link gives `data-pinz-marked` on that link only, a dashed outline and one pin at its top-right corner. The pin stays at the corner after a viewport resize and after an inserted block. A click on the pin opens **This page** with that note focused. Deleting the note removes the attribute and the pin. On the dataset page, four table shuffles keep the pin at the link.
+   - The three tabs have the same top (one row). The feedback form has no email field without `data-endpoint`.
+
 ## Other test suites
 
 | Suite | Command | Result |
@@ -65,15 +73,17 @@ What each test proves:
 
 | File | Raw | Gzip | Loaded |
 | --- | --- | --- | --- |
-| `dist/pinz.js` | 27,479 B | 10,535 B | every page |
-| `dist/pinz-list.js` | 12,599 B | 5,292 B | first open of **My annotations**, or a pending jump |
-| `dist/chunk-ELQI5PR5.js` (shared: dom, data, strings, target, picker helpers) | 8,986 B | 3,880 B | with the list or the annotate module |
-| `dist/pinz-annotate.js` | 2,533 B | 1,362 B | annotation on and `CSS.highlights` present |
+| `dist/pinz.js` | 31,054 B | 11,735 B | every page |
+| `dist/pinz-list.js` | 11,536 B | 4,939 B | first open of **All notes**, or a pending jump |
+| `dist/chunk-I27HYHB6.js` (shared: data, strings, list helpers) | 8,349 B | 3,555 B | with the list or the annotate module |
+| `dist/chunk-NKQXLIYX.js`, `dist/chunk-LBF2V5LW.js` (shared: dom, target, picker helpers) | 1,138 B + 977 B | 571 B + 642 B | with a lazy module |
+| `dist/pinz-markers.js` | 1,395 B | 871 B | the page has an element note |
+| `dist/pinz-annotate.js` | 2,701 B | 1,431 B | annotation mode on or the page has highlights, and `CSS.highlights` present |
 | `dist/chunk-TSSTFIJC.js` (Penciled engine and UI, floating-ui) | 38,097 B | 15,993 B | with the annotate module, or on a W3C click |
 | `dist/chunk-C2OJXBDT.js` (W3C stub) | 103 B | 128 B | on a W3C click |
 | `dist/penciled.css` | 8,563 B | 2,609 B | with the annotate module |
 
-Paths (gzip): a page with highlights loads `pinz.js` + `pinz-annotate.js` + two chunks + CSS = 10.5 + 1.4 + 3.9 + 16.0 + 2.6 = about 34 kB. A page with `data-annotate="false"` loads 10.5 kB, plus 9.2 kB if the visitor opens **My annotations**. Upstream reports about 15 kB for the Penciled UI build: the measured engine chunk is 16.0 kB gzip.
+Paths (gzip): a page with highlights loads `pinz.js` + `pinz-annotate.js` + chunks + CSS = 11.7 + 1.4 + 3.6 + 1.2 + 16.0 + 2.6 = about 36.5 kB. A page without highlights, and no click on the launcher, loads 11.7 kB. A page with `data-annotate="false"` loads 11.7 kB, plus about 9 kB if the visitor opens **All notes**. Upstream reports about 15 kB for the Penciled UI build: the measured engine chunk is 16.0 kB gzip.
 Chunk names change when the content changes (hashes). Copy the whole `dist/` folder.
 
 ## Upstream limitations (penciled 0.5.3)

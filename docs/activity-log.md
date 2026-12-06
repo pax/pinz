@@ -128,3 +128,26 @@
 **Done:** Accepted B5 (v1 is JS only; receiver parked; list **Email** action with CSV overflow). Changed the mail subject to `[{site}] Feedback ({n})` in en and ro, plus its unit test, e2e asserts and spec. 
 
 **Decided:** A count in brackets, not "{n} notes". Reason: B5 produced "1 notes", and Romanian has three plural forms (notiță, notițe, de notițe). Cost of the alternative: plural rules in i18n for one string.
+
+### 2026-12-07 — B6 icon launcher, highlights on demand, element markers
+
+**Done:** Round icon launcher with a count badge (open items of the page; a dot when all are done). Penciled loads only in annotation mode or when the page has stored highlights, and then starts `readOnly` unless the mode is on (D13). First click on the launcher turns the mode on; a header switch turns it off. Element notes get a dashed outline (`data-pinz-marked`) and a pin; the pin opens the note. Tabs now fit on one row (short labels). The reply-email field shows only with `data-endpoint`. `data-markers="false"` turns markers off. 6 new e2e tests (72 pass on three browsers); 30 unit tests pass.
+
+**Hard:**
+- `pinz.js` grew from 10,530 to 12,224 B gzip with the markers inside. The limit is 12 kB. Moved the markers to a lazy file (`pinz-markers.js`): 11,735 B.
+- A Firefox keyboard test failed once. The annotate module now loads after the launcher click, and its `renderTabs()` redrew the open panel and dropped the focused button. Fix: `renderTabs` redraws only the list tab (the only tab that shows highlight state).
+- A note typed in a new highlight was lost when the page changed within about 600 ms (the known race in the backlog). The new test waits 600 ms. Measured, not fixed.
+
+**Decided:**
+- Mode is `sessionStorage` `on` or `off`; absent means "not chosen yet", so the first launcher click turns it on and an explicit `off` stays off. Alternative: a boolean; cost: the first click would turn the mode on again after the visitor chose off.
+- The badge count comes from a `pinz:items` event fired by `store.putItem` and `store.deleteItem`. Alternative: poll or hook each caller; cost: more code in each caller.
+- One pin per element. Several notes on one element: the pin opens the first. Cost of one pin per note: overlap rules.
+- The marker color is orange `#e8590c` (outline and pin). It reads on light and dark pages.
+- The marker style is one `<style>` element in `document.head`. No other attribute on page elements changes.
+- Tab labels: Feedback, This page, All notes. The panel is 380 px wide; the long labels wrapped.
+
+### 2026-12-07 — Review of B6 (Opus)
+
+**Done:** Accepted B6. Checked in Chrome: pin launcher, the badge count, tabs on one row, no reply-email field in email mode, element pick on a table link (no navigation), dashed marker with a pin, and the pin follows the link after **Shuffle rows**. No console errors. e2e 72/72 (agent run), `node --test` 30/30 (Opus run).
+
+**Decided:** Accept the lazy `pinz-markers.js` (pinz.js stays at 11.7 kB gzip, under the 12 kB budget). Cost of keeping the markers in pinz.js: 12.2 kB, over the budget.

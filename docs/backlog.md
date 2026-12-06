@@ -7,15 +7,19 @@
 - [x] B3 — Penciled integration, My annotations, exports (`docs/briefs/B3-annotate-and-list.md`). Report: `docs/reports/B3-report.md`. Open items for B4 are in the report.
 - [x] B4 — Demo, acceptance tests, delivery docs (`docs/briefs/B4-acceptance-and-delivery.md`). Report: `docs/reports/B4-report.md`. 63 e2e tests pass on Chromium 159, WebKit 27.2, Firefox 159 (`docs/verification.md`).
 - [x] B5 — v1 without the receiver; email handoff for the list (`docs/briefs/B5-js-only-and-email.md`). Report: `docs/reports/B5-report.md`.
+- [x] B6 — Icon launcher with badge, highlights on demand, element markers (`docs/briefs/B6-launcher-and-markers.md`). Report: `docs/reports/B6-report.md`. 72 e2e tests pass on Chromium, WebKit and Firefox.
 - [ ] Pilot integration on ins.gov2.ro: replace `dev-notes.js` loading in `site-chrome.js` with the Pinz script tag (after v1 passes the checks).
 - [ ] JSON restore has no tombstones: a record deleted after the backup returns on restore (merge by id).
 
 ## Later
 
+- [ ] B6 follow-ups: several notes on one element show one pin (it opens the first note). A pin for an element inside a scroll container stays visible when the element scrolls out of its container. Markers and pins are not tested with `data-markers="false"` in e2e.
+
 - [ ] Receiver and inbox (parked 2026-12-06 by owner decision; code in `receiver/`, e2e tests in `tests/e2e/parked/`). To resume: restore a PHP server script for `npm start` (removed `scripts/start.sh`), set `data-endpoint` on the demo pages, re-run the parked tests, check DreamHost (PHP 8.1+, `pdo_sqlite`, inbox password).
 - [ ] Check the Penciled toolbar and text selection on a real touch device and in real Safari (the e2e touch test covers only the Pinz form and picker).
 - [ ] A highlight can be missing from **My annotations** when the visitor leaves the page within milliseconds of painting it (one e2e run). Likely cause (Opus review, not confirmed): the Penciled record and the Pinz `text` item are written in separate IndexedDB transactions (`src/annotate/index.js` `onCreate` → find, then put). The highlight record survives and the item is recreated by `onLoad` on the next visit to that page. Fix: write both records in one transaction inside the storage adapter `create`.
 - [ ] Check the dark theme of **My annotations**, Penciled shortcuts with the Pinz panel open, and a list of thousands of items.
+- [ ] Modular features: one `data-features` list (example `feedback,notes,picker,highlights,list,email,csv,json,w3c,legacy-import,markers`) that turns each feature on or off, with a lazy chunk per heavy feature. Today only `data-annotate`, `data-markers` (B6), `data-email`, `data-endpoint` and `data-read-only` exist. Owner request 2026-12-06.
 - [ ] Row bookmarks (handoff: TBD) — record ID or unique link first; five-character pair of the first two cells as an experiment with collision tests.
 - [ ] Pinz browser extension for arbitrary websites.
 - [ ] Bookmarklet.
