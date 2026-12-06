@@ -1,0 +1,171 @@
+# Pinz v1 — technical spec
+
+Source of requirements: `docs/implementation-handoff.md` (the handoff). This file records the design decisions and the contracts between the parts. The handoff wins on behavior; this file wins on structure and names. Written by Opus, 2026-12-06.
+
+## 1. Decisions
+
+| # | Decision | Why | Cost of the alternative |
+|---|---|---|---|
+| D1 | **Parked 2026-12-06 by owner decision.** v1 is JavaScript only; feedback and lists go out by email (`mailto:`), CSV or JSON backup. The reference receiver and inbox stay in `receiver/` (**PHP 8.1+ with PDO SQLite**, no framework), unchanged, for later. Original decision: | The pilot `ins.gov2.ro` is static files on DreamHost, which runs PHP only. A same-origin receiver there must be PHP. `php -S` also gives the one-command local start. | A Node or Python receiver cannot run on DreamHost. It needs a second origin (CORS, cookies, a VPS service) for the pilot. |
+| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, feedback, notes, the label of the list tab) plus two lazy ES modules with shared chunks (`dist/chunk-*.js`): `pinz-list.js` (My annotations, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page) and `pinz-annotate.js` (Penciled + sync; loaded only when annotation is on and `CSS.highlights` exists). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
+| D3 | Pin `penciled` to **exactly 0.5.3** (MIT, verified 2026-12-06). Bundle it with its dependency `@floating-ui/dom`. Keep both license texts in `dist/licenses/` and the legal comments in the bundle. | Handoff: pin the verified version, keep the notice, serve it from our own host. | — |
+| D4 | Local storage is **IndexedDB**, database `pinz`, with one record per item. No localStorage for data. localStorage holds only the form draft and UI state. | Per-record writes. Two tabs cannot overwrite each other's items. The cross-page list reads closed pages. | A localStorage blob: last-writer-wins across tabs. |
+| D5 | Pinz UI renders in a **Shadow DOM** host. The Penciled toolbar stays in `document.body` (its default) with `styles.css` loaded on the page. | Isolates Pinz from site CSS. Penciled needs its CSS on the page in any case, because the page paints the highlights. | Penciled in the shadow root: its CSS must load twice. |
+| D6 | Own CSS-selector generator and own picker. No `@medv/finder`, no `pick-dom-element`. | The rules for a match (section 5) are specific. A generic selector is only one part of the evidence. Less dependency debt. | — |
+| D7 | Jump to an item on another page: store `{itemId}` in `sessionStorage['pinz.focus']`, then navigate to the clean URL. The page reads and clears it after init. | Does not change the URL, so the page identity stays clean. Works for hash-routed apps. | A URL fragment or parameter: collides with hash routing and with the page key. |
+| D8 | Client-side navigation: Pinz wraps `history.pushState`/`replaceState` and listens for `popstate` and `hashchange`. The host can also call `Pinz.refresh()`. | Handoff: reinitialize on a change of document or root. | Host-only refresh: every SPA host must remember to call it. |
+| D9 | UI strings in **English and Romanian**. Language: `data-lang`, else `<html lang>`, else `en`. | The pilot is bilingual RO/EN. | — |
+| D10 | Inbox auth: **HTTP Basic, checked in PHP** against a `password_hash()` in a config file outside the web root. If no hash is configured, the inbox refuses every request (fail closed). DreamHost also allows `.htaccess` Basic auth in front. | Works the same with `php -S` and on DreamHost. Credentials stay server-side. | Session login form: more code, CSRF on login, password reset. |
+| D11 | Tests: **Playwright** (`@playwright/test`) for the acceptance checks, on Chromium, WebKit and Firefox. PHP receiver tests: plain PHP script `receiver/tests/run.php`, no PHPUnit. | The checks are browser behaviors. WebKit stands in for Safari. | — |
+| D12 | No git commits by the agents. The owner commits. | Repository has no first commit yet; the owner decides its shape. | — |
+
+## 2. Repository layout
+
+```
+package.json            # devDependencies only: esbuild, penciled@0.5.3 (exact), @playwright/test
+scripts/build.mjs       # esbuild: dist/pinz.js, dist/pinz-list.js, dist/pinz-annotate.js, dist/chunk-*.js, dist/penciled.css, dist/licenses/
+scripts/serve.mjs       # npm start: Node static server (port 8787): demo/ and /pinz/* from dist/
+src/                    # widget source (ES modules)
+dist/                   # build output (gitignored)
+receiver/               # PHP receiver + inbox (parked, D1)
+  public/               # files served under /pinz/ (api/, inbox/)
+  lib/                  # PHP code outside the web root
+  config.example.php
+  tests/run.php
+demo/                   # multipage demo site (static HTML)
+tests/e2e/              # Playwright acceptance checks (parked/ = receiver tests, not run)
+docs/
+```
+
+## 3. Embed contract
+
+```html
+<script src="/pinz/pinz.js" defer
+  data-site="ins"
+  data-endpoint="/pinz/api/submit"
+  data-email="feedback@example.org"
+  data-root="#main"
+  data-annotate="true"
+  data-query-keys="dataset"
+  data-lang="ro"
+  data-version="2026-12-06"></script>
+```
+
+| Attribute | Required | Meaning |
+|---|---|---|
+| `data-site` | yes | Site key. Scopes all local data and submissions. |
+| `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses the email handoff. |
+| `data-email` | no | Recipient for the `mailto:` handoff (**Send feedback**, **Email** in the list, per-item **Email**). Without it, the email has no recipient. The **Send feedback** tab is shown in both cases. |
+| `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
+| `data-annotate` | no | `true` (default) loads text highlights. `false` disables them. The page can also opt out with `data-pinz-annotate="false"` on the root. |
+| `data-query-keys` | no | Comma list of query parameters that identify content (example `dataset`). All other parameters are dropped from the page key and the clean URL. |
+| `data-lang` | no | `en` or `ro`. |
+| `data-version` | no | Build or content version. Stored with each item and submission. |
+| `data-colors`, `data-read-only` | no | Passed to Penciled. `colors` is a comma list of `name` or `name:#hex` (`teal:#2aa198` needs no page CSS; a plain name needs `--penciled-NAME` in the page CSS, or is a preset). `readOnly` is `true` or `false`. |
+
+`window.PinzConfig` (set before the script runs) can give the same keys, plus two functions: `pageKey(location) → string` and `routeKey(location) → string` (for hash-routed apps). Script attributes win over `PinzConfig` for plain values.
+
+Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`.
+
+## 4. Page identity
+
+- `cleanUrl` = origin + path + the allowed query parameters (sorted) + the route hash only when `routeKey` is configured. Remove credentials (`user:pass@`) and all other parameters and fragments.
+- `pageKey` = `PinzConfig.pageKey(location)` when given; else path + `?` + allowed parameters (sorted, URL-encoded) + `#` + `routeKey(location)` when given.
+- `rootId` = the root element `id`, else the root selector string.
+- Penciled `documentId` = `pinz:{site}:{pageKey}:{rootId}`.
+
+## 5. Element targets
+
+Saved evidence for an element:
+
+```js
+target: {
+  pinzId,      // value of the nearest data-pinz-id on the element itself, if any
+  domId,       // element id, only when it does not look generated (no long digit runs, no hex hashes)
+  selector,    // generated: nearest ancestor with a stable id, then tag:nth-of-type steps
+  container,   // selector of that ancestor (or the content root)
+  tag,         // lower-case tag name
+  label,       // normalized text: aria-label, alt, title, or textContent; collapsed whitespace; max 120 chars
+  href,        // for links: resolved URL, cleaned like cleanUrl but keeping all query parameters
+  table,       // for a table row: selector of the table
+}
+```
+
+Resolution, in this order. Stop at the first rule that gives an answer.
+
+1. `pinzId`: exactly one `[data-pinz-id="…"]` → resolved. More than one → **ambiguous**.
+2. `domId`: the element exists and has the same `tag` → resolved.
+3. `href`: inside `container`, exactly one element with this `tag` and this normalized `href` → resolved. More than one → keep those with the same `label`; exactly one → resolved; else **ambiguous**. Do not continue to rule 4, because a duplicated link with the same label must never resolve by position (changed 2026-12-06 in the B2 review).
+4. `selector`: exactly one match, and it has the same `tag`, and the same `label` → resolved. If the label differs, the result is **not found**. Position alone never resolves.
+5. Else **not found**.
+
+The list shows **Target not found** (or **Target ambiguous**) with the saved label. The visitor can reattach a local element note with the picker. Row bookmarks beyond this are out of scope for v1 (backlog).
+
+## 6. Local data (IndexedDB `pinz`, version 1)
+
+Store `highlights` — key path `['documentId', 'id']`, index `documentId`, index `site`. Value: the native Penciled `Annotation` plus `documentId` and `site`. Pinz is the Penciled `AnnotationStorage` adapter: `load`, `save`, `create`, `update`, `delete` per record.
+
+Store `items` — key path `id`, index `site`, index `pageKey`. One record per Pinz item:
+
+```js
+{
+  id,              // crypto.randomUUID()
+  site, pageKey, cleanUrl, title, version,
+  kind,            // 'page' | 'element' | 'text'
+  note,            // for 'page' and 'element'; for 'text' the note lives in the Penciled annotation
+  status,          // 'open' | 'done'
+  target,          // for 'element' (section 5)
+  documentId, annotationId,   // for 'text'
+  quote,           // 'text': copy of the annotation quote, for the list when the page is closed
+                   // legacy import: the old `selection` field (context only, not anchored)
+  createdAt, updatedAt,
+  sent: [{ submissionId, receiptId, at }]   // receipts of snapshots sent from this item
+}
+```
+
+A `text` item is created when Penciled emits `create`, removed on `delete`. Penciled stays the source for the range, color and note.
+
+## 7. Submission contract (parked, D1)
+
+`POST {endpoint}` with `Content-Type: application/json`, same origin.
+
+```json
+{
+  "submission_id": "uuid from the client",
+  "site": "ins",
+  "scope": "site | page",
+  "message": "required, 1–5000 chars",
+  "page_url": "clean URL, optional",
+  "page_title": "optional, max 300",
+  "version": "optional, max 100",
+  "context": { "quote": "max 2000", "element": { "label": "max 200", "selector": "max 500", "tag": "max 20" } },
+  "reply_email": "optional, valid address",
+  "website": "honeypot, must be empty"
+}
+```
+
+Responses: `201` with a receipt on first save; `200` with the **same** receipt for an identical retry (same `submission_id`, same content); `409` when the `submission_id` exists with other content; `400`/`413`/`415`/`422` for invalid requests with `{"error": code, "field": name}`; `429` with `Retry-After` when rate-limited.
+
+```json
+{ "id": 42, "submission_id": "…", "received_at": "2026-12-06T20:00:00Z", "status": "open" }
+```
+
+The client sends only what the form displays. On any failure the form keeps its content (draft in `localStorage['pinz.draft.{site}']`, cleared only after a receipt).
+
+## 8. Inbox (parked, D1)
+
+`/pinz/inbox/` (HTML, server-rendered, every field escaped as plain text). Filters: status (open/resolved/all), page (exact `page_url` or text contains). Toggle status with `POST` + CSRF token. `GET /pinz/inbox/export.csv` with the current filters. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR get a leading `'`. Every inbox route requires auth (D10).
+
+## 9. Exports in the widget
+
+- **JSON backup** (lossless, versioned): `{ "format": "pinz-backup", "version": 1, "exportedAt", "site", "items": [...], "highlights": [ { "documentId", "annotations": [native Penciled annotations] } ] }`. Restore merges by id; for the same id, the record with the newer `updatedAt` wins.
+- **W3C export** for text annotations through Penciled `toW3C`; import accepts it through `fromW3C`.
+- **Email** of the list: current scope and search, like CSV. Subject `[site title or host] Feedback ({n})`; body is plain text, one block per item (page title, clean URL, kind and status, quote or element label, note). Over 1,800 characters of URL, the widget downloads the CSV and opens the email with whole items that fit plus a line that names the file. Code: `src/mail.js`.
+- **CSV** (review and handoff): `id, kind, status, created, updated, page_url, page_title, quote, note, element_label, selector, target_state`. UTF-8 with BOM, RFC 4180 quoting, formula neutralization as in section 8.
+- Menu order: **Download CSV**, **Email**, **JSON backup**, restore, then Markdown copy, W3C and imports.
+- **Markdown copy** of the list, and **Copy with context** for one item (plus `mailto:` when `data-email` is set).
+- **Legacy CSV import** of the pilot's dev notes (`id, created, url, title, comment, selection, viewport, status, selector`). Each row becomes a `page` item with the same `id`. An existing id is kept unchanged (no duplicate, no overwrite). Only `http(s)` URLs are accepted.
+
+## 10. Measurements to report
+
+Gzip and raw sizes of `pinz.js`, `pinz-list.js`, `pinz-annotate.js`, the shared chunks, `penciled.css`; browser names and versions tested; upstream limitations found.

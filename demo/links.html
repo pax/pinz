@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Links - Pinz demo</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem}nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}</style></head><body>
+<nav><a href="/index.html">Home</a><a href="/about.html">About</a><a href="/dataset.html?dataset=POP105A">Dataset POP105A</a><a href="/dataset.html?dataset=SOM101B">Dataset SOM101B</a><a href="/form.html">Form</a><a href="/links.html">Links</a><a href="/plain.html">Plain</a></nav>
+<main id="main">
+<h1>Link list</h1><p>A plain list of links. Notes on links must survive a change of order.</p>
+<ul id="links"><li><a href="/about.html" data-pinz-id="l-about">About page</a></li><li><a href="/dataset.html?dataset=POP105A">Population table</a></li><li><a href="/dataset.html?dataset=SOM101B">Unemployment table</a></li><li><a href="/form.html">Form page</a></li></ul>
+<p><button type="button" id="reverse">Reverse list</button></p>
+<script>document.getElementById("reverse").onclick=function(){var u=document.getElementById("links");[].slice.call(u.children).reverse().forEach(function(l){u.appendChild(l)})}</script>
+</main>
+<script src="/pinz/pinz.js" defer data-site="demo" data-email="feedback@example.org" data-root="#main" data-query-keys="dataset" data-version="demo-1"></script>
+</body></html>

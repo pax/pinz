@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dataset - Pinz demo</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem}nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}</style></head><body>
+<nav><a href="/index.html">Home</a><a href="/about.html">About</a><a href="/dataset.html?dataset=POP105A">Dataset POP105A</a><a href="/dataset.html?dataset=SOM101B">Dataset SOM101B</a><a href="/form.html">Form</a><a href="/links.html">Links</a><a href="/plain.html">Plain</a></nav>
+<main id="main">
+<h1 id="title">Dataset</h1><p><button type="button" id="shuffle">Shuffle rows</button> <button type="button" id="remove">Remove first row</button> <button type="button" id="dup">Duplicate first link</button></p>
+<table id="rows"><thead><tr><th>Code</th><th>Name</th><th>Link</th></tr></thead><tbody></tbody></table>
+<script>
+const ds=new URLSearchParams(location.search).get("dataset")||"NONE";
+document.getElementById("title").textContent="Dataset "+ds;
+const rows=["Alba","Brasov","Cluj","Dolj","Iasi","Timis"].map((n,i)=>({code:ds+"-"+(i+1),name:n+" county",href:"/dataset.html?dataset="+ds+"&row="+n.toLowerCase()}));
+function draw(){document.querySelector("#rows tbody").innerHTML=rows.map(r=>`<tr><td>${r.code}</td><td>${r.name}</td><td><a href="${r.href}">Open ${r.name}</a></td></tr>`).join("")}
+document.getElementById("remove").onclick=()=>{rows.shift();draw()};
+document.getElementById("dup").onclick=()=>{const a=document.querySelector("#rows tbody a");a.after(a.cloneNode(true))};
+document.getElementById("shuffle").onclick=()=>{rows.sort(()=>Math.random()-.5);draw()};
+draw();
+</script>
+</main>
+<script src="/pinz/pinz.js" defer data-site="demo" data-email="feedback@example.org" data-root="#main" data-query-keys="dataset" data-version="demo-1"></script>
+</body></html>

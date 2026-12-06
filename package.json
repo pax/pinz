@@ -1,0 +1,17 @@
+{
+  "name": "pinz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build --silent && node scripts/serve.mjs",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test -c tests/e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "esbuild": "0.28.2",
+    "penciled": "0.5.3"
+  }
+}

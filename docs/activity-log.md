@@ -1,0 +1,130 @@
+# Activity log
+
+## Design
+
+### 2026-12-06 — Spec and briefs for v1
+
+**Done:** Read the handoff, the pilot prototype (`tempo-ins-dump` `dev-notes.js`, `notes-page.js`) and the Penciled 0.5.3 package types. Wrote `docs/spec.md` and briefs B1–B4.
+
+**Hard:** The pilot site is static on DreamHost (PHP only, per Zeus `docs/machines.md` and the tempo-ins-dump catalog). A "same-origin receiver" there cannot be Node or Python.
+
+**Decided:**
+- PHP 8.1+ with PDO SQLite for the receiver (D1). Alternative: a Node service on the VPS; cost: a second origin, CORS and a service to keep alive.
+- Penciled pinned to 0.5.3 (latest on npm, MIT, 2026-12-06). Its public API has everything the handoff needs: granular storage adapter (`create/update/delete`), `getRange`, `focus`, `export/import`, `toW3C/fromW3C`, custom actions, `readOnly`, `labels`.
+- Two JS bundles; the Penciled bundle loads only on opt-in and with `CSS.highlights` (D2).
+- B1 and B2 run in parallel (separate folders); B3 after B2; B4 last.
+- Assumed, not verified: DreamHost PHP has `pdo_sqlite` and passes the `Authorization` header with the rewrite rule.
+
+## Build
+
+### 2026-12-06 — B1 receiver and inbox
+
+**Done:** `receiver/` with router, lib (core, submit, inbox), public scripts, config example, README, and `receiver/tests/run.php` (38 checks, all pass on PHP 8.5). `scripts/make-password-hash.php`. A `curl` submit plus retry gives 201 then 200 with one inbox row.
+
+**Hard:** `php -S` gives no `PHP_AUTH_USER` reliably, so auth parses the `Authorization` header itself. The first test run had two wrong test expectations (a second row with the same message), not code bugs.
+
+**Decided:**
+- Auth is HTTP Basic in PHP (D10). The CSRF token is an HMAC of the user, keyed with the password hash. No session store needed. Alternative: a session token; cost: a session table or files.
+- The rate limit counts stored rows per IP hash. Alternative: a separate counter table; cost: more schema for the same result. Rejected attempts do not count.
+- The receipt status is always `open`, so a retry returns the same receipt.
+- `lib/` and the config are found by `SetEnv PINZ_LIB` / `PINZ_CONFIG` on DreamHost. Unverified there.
+
+### 2026-12-06 — B2 widget core
+
+**Done:** `dist/pinz.js` (25.8 kB raw, 9.96 kB gzip), stub `dist/pinz-annotate.js`, `dist/penciled.css`, `dist/licenses/`. Source in `src/`: config, identity, store, target, picker, i18n, Shadow DOM shell, **Send feedback** and **Notes on this page** tabs. Demo pages in `demo/`. `node --test` has 8 identity and config tests, all pass. A Playwright script on Chromium 159 passed 43 checks (keyboard, touch, failed submit with retry, page and element notes, picker, shuffle, navigation, real receiver 201).
+
+**Hard:** A touch tap must still produce a `click`, so the picker does not call `preventDefault` on `touchstart` and `touchend`. First test runs failed on timing in the test (async redraw), not on the widget. The inline `onclick` in `demo/form.html` had a quoting error.
+
+**Decided:**
+- A changed message after a failed send gets a new `submission_id`. Reason: the receiver answers 409 for the same id with other content. Cost of the alternative: a stuck form.
+- A duplicate `id` in the page makes the target ambiguous, not resolved. Reason: handoff says never jump to the wrong item.
+- Sending a note replaces any unsent draft message. Cost: a draft can be lost. Accepted for v1.
+- The annotate bundle has no import of `src/`; it uses `window.Pinz` (store, context, openFeedback, addTab).
+
+
+### 2026-12-06 — Review of B1 and B2 (Opus)
+
+**Done:** Read the B1 and B2 reports and the key code (submit, auth, CSV, inbox escaping, target resolver). Ran `php receiver/tests/run.php` (38/38) and `node --test` (8/8). Accepted both.
+
+**Hard:** The target resolver had a gap. With a duplicated link that has the same label, the href rule fell through to the position rule. If the copy came first, the note resolved to the copy.
+
+**Decided:**
+- Fixed in `src/target.js`: with several links to the same href, only a unique label match resolves; else **ambiguous**. Spec section 5 rule 3 is updated. Alternative: keep the position fallback; cost: a wrong jump, which the handoff forbids.
+- B3 replaces the `confirm()` on delete with an inline two-step button. Reason: a native dialog blocks browser automation and is not styled. Cost of keeping it: B4 tests must handle dialogs.
+- Known limit, accepted for v1: a page listener on `window` in the capture phase, registered before Pinz, still runs during pick mode.
+
+### 2026-12-06 — B3 Penciled integration, My annotations, exports
+
+**Done:** `src/annotate/` (index, list, data, csv, storage, strings). `dist/pinz-annotate.js` 60.3 kB raw, 24.1 kB gzip. `dist/pinz.js` 26.2 kB raw, 10.1 kB gzip. `dist/penciled.css` 8.6 kB raw, 2.6 kB gzip. 23 `node --test` tests pass (CSV, formula neutralization, legacy import, backup merge, storage adapter). Chromium 159 browser scripts: 67 checks pass (see `docs/reports/B3-report.md`).
+
+**Hard:** `h()` in `src/dom.js` flattens its children one level only. A nested array of buttons printed as `[object HTMLButtonElement]`. Fixed with `.flat()` in both tabs. A string key `done` in the new bundle hid the existing `done` label of `pinz.js`. Renamed to `restored`. `replaceChildren(null)` prints "null": the lists filter their children.
+
+**Decided:**
+- `main.js` now loads the annotate bundle without the `CSS.highlights` check. The bundle checks it and does not start Penciled there. Reason: the list and the page and element notes must work in such browsers (handoff). Cost: those browsers download Penciled without using it.
+- With `data-annotate="false"` the bundle is not loaded, so the page has no **My annotations** tab. Reason: spec D2. Cost: no export on such a page. Open for the owner.
+- Text items get a random id and are found by `documentId` plus `annotationId` (not the same id as the annotation). Reason: the spec says `crypto.randomUUID()`. Cost: one list read per Penciled event.
+- Backup and W3C import write straight to IndexedDB, then restart Penciled (`reinit`). Alternative: `annotator.import()`. Cost of the alternative: two paths for open and closed pages.
+- CSV and Markdown export the items that the list shows (scope and search). Backup and W3C export cover the whole site.
+- Read-only mode hides Edit and Delete for highlights in the list (Penciled blocks them on the page).
+
+### 2026-12-06 — B3 follow-up: list on every page, `name:#hex` colors (Opus decision)
+
+**Done:** `dist/pinz-list.js` (tab, exports, imports, D7 jump) and `dist/pinz-annotate.js` (Penciled, sync, restart) are two lazy ESM entries with shared chunks (esbuild `splitting`). `pinz.js` owns the tab (label) and loads the list on the first open of the tab, or at init when `sessionStorage['pinz.focus']` is set. `pinz-annotate.js` loads only when annotation is on and `CSS.highlights` exists. `data-colors` takes `name` or `name:#hex`. Browser checks: 76 pass on Chromium 159 (includes a `data-annotate="false"` page and the no-API case). `node --test`: 23 pass.
+
+**Hard:** The first split put the whole Penciled engine into the shared chunk, because `fromW3C` and `normalize` share a module with the engine. The list then loaded 46 kB. Fixed with `import('penciled')` inside the W3C export and import functions: the helpers load on click only. A Playwright route glob `**/*.html` does not match a URL with a query string (test error, not a widget error).
+
+**Decided:**
+- My annotations, exports, backup and the D7 jump work on every page, also with `data-annotate="false"` and without `CSS.highlights`. Reason (owner/Opus): the handoff treats the list as a core workflow, independent of highlighting. Cost: one more lazy file, and `pinz.js` grew by about 0.6 kB raw.
+- The D7 jump lives fully in `pinz-list.js` (text and element). A text item asks `Pinz.annotate` (set by `pinz-annotate.js`) and retries for 3 s. Alternative: split the jump between the two files; cost: two readers of one `sessionStorage` key and a race.
+- The list notice now reads "Highlights are not active on this page" (covers no API and `data-annotate="false"`).
+- `receiver/router.php` needed no change: its pattern `[A-Za-z0-9._-]+\.js` matches `chunk-*.js`.
+- Spec D2, section 2 and section 3 (`data-colors` row) were edited as the coordinator asked.
+
+
+### 2026-12-06 — B4 acceptance tests, demo and delivery docs
+
+**Done:** `tests/e2e/` (config, `serve.sh`, helpers, four spec files for checks 1–4). 21 tests per browser, 63 pass on Chromium 159.0.8154.6, WebKit 27.2 and Firefox 159.0 (55.5 s). Demo gained `links.html` (link list, reverse), `plain.html` (`data-annotate="false"`), and on `dataset.html` the buttons **Remove first row** and **Duplicate first link**. `npm start` now creates `receiver/config.php` for the demo (inbox `admin` / `demo`). `README.md` rewritten (original notes kept at the end). `docs/verification.md` has results, versions, sizes, limits. `node --test`: 23 pass. `php receiver/tests/run.php`: 38/38.
+
+**Hard:**
+- Port 8799 was taken by another PHP server (not from this project). The test server uses port 8741.
+- Eight of my first test assumptions were wrong, not the widget: a page button with a stable `id` resolves by id after a label change (rule 2), so the label test uses an `h1`; Penciled adds a second highlight `penciled-active`, so range counts must skip it; the Penciled **Save** button and the Pinz **Save** button both exist while a note is open, so the tests scope to `.panel`; seed counts were five items, not four.
+- One run listed one item fewer after an immediate navigation from a fresh highlight. I added a wait for the list. I did not confirm a cause.
+- No widget defect found by the tests.
+
+**Decided:**
+- The Playwright config lives in `tests/e2e/` and the command is `npm run test:e2e` (`playwright test -c tests/e2e`). Reason: the brief puts the config there. Cost: a bare `npx playwright test` from the root finds no config.
+- Test server: port 8741, temporary config and SQLite in a `mktemp` folder, `reuseExistingServer: false`. Reason: a fresh database for each run. Cost: the run builds `dist/` each time (about 1 s).
+- Touch is tested in a `hasTouch` context in all three browsers. The Penciled toolbar is not tested with touch.
+- `npm start` writes `receiver/config.php` when it is missing and `PINZ_CONFIG` is unset. Reason: one-command start (brief); without a config every submit fails with 422. Cost: a known demo password in a gitignored file. Not for production.
+- `receiver/README.md` DreamHost layout now lists all of `dist/` (list, annotate, chunks). It listed only B2 files.
+
+### 2026-12-06 — Review of B3 and B4 (Opus); v1 ready for owner review
+
+**Done:** Accepted B3 after one follow-up (list split from Penciled, `name:#hex` colors). Accepted B4: 63/63 e2e (Chromium 159.0.8154.6, WebKit 27.2, Firefox 159.0), `node --test` 23/23, receiver 38/38. Checked that `saveDelay` is 0 and that `config.example.php` has no password hash (the demo hash `admin`/`demo` is created only in the gitignored `receiver/config.php` by `scripts/start.sh`).
+
+**Hard:** One B4 run listed one item fewer after a fast page change. Diagnosis in the backlog: two separate IndexedDB transactions; the highlight itself is not lost.
+
+**Decided:**
+- My annotations works on every page, including `data-annotate="false"` and no-API browsers (owner's open point from B3, decided under the owner rule). Cost of the alternative: the list, exports and backup would depend on text highlighting, against the handoff.
+- The two-transaction race stays in the backlog with the proposed fix. Reason: no data loss, the item comes back on the next visit. Cost of fixing now: a cross-store transaction API in `store.js` for a rare case.
+
+### 2026-12-06 — B5: v1 without the receiver; email handoff (Sonnet)
+
+**Done:** Parked the receiver (`receiver/` unchanged; D1 marked parked). `npm start` is now `scripts/serve.mjs` (Node, no dependency, port 8787; `PORT` overrides it): `demo/` plus `/pinz/*` from `dist/`. Removed `data-endpoint` from the six demo pages, `scripts/start.sh` and `tests/e2e/serve.sh`. Moved the four receiver tests to `tests/e2e/parked/` (excluded by `testIgnore`). New `src/mail.js` (subject, body block, `mailto:` URL, 1,800-character cut-off, `openMail`). New **Email** action in **My annotations**; export menu reordered. **Send feedback** tab is always shown and uses the same builder. 54/54 e2e (18 per browser, Chromium, WebKit, Firefox); 30/30 `node --test`. Sizes: `pinz.js` 27,479 B (10,535 gzip), `pinz-list.js` 12,599 B (5,292 gzip).
+
+**Hard:** Tests cannot read a `mailto:` navigation. The widget opens the link with a click on a temporary `<a>`; the test helper `captureMail` catches that click and records the `href`.
+
+**Decided:**
+- The mail opens through a temporary link click, not `location.href`. Reason: testable in all three browsers. Cost: none seen.
+- The site label in the subject is `og:site_name` when present, else `location.host`. Reason: the brief says "site title or host", and no config key holds a title. Cost of a new `data-title` key: more config for no pilot need.
+- The subject keeps the fixed form "N notes", also for N = 1 ("1 notes"). Reason: the brief gives one format. Cost: a plural rule per language.
+- The per-item mail body of the feedback tab no longer carries the CSS selector, only the element label (brief: "quote or element label"). The parked POST payload still carries the selector.
+- `data-endpoint` code stays in the widget (not asked to remove). It is not tested in v1. The old check 1 and the endpoint-based assertions in checks 2 and 3 now assert the `mailto:` body.
+- `Restore backup` sits right after `JSON backup` in the menu. Reason: they belong together. Cost: the brief lists only backup, then "other actions".
+- The e2e server keeps port 8741 (`PORT=8741`); `npm start` uses 8787. Reason: the tests do not clash with a running demo.
+
+### 2026-12-06 — Review of B5 (Opus)
+
+**Done:** Accepted B5 (v1 is JS only; receiver parked; list **Email** action with CSV overflow). Changed the mail subject to `[{site}] Feedback ({n})` in en and ro, plus its unit test, e2e asserts and spec. 
+
+**Decided:** A count in brackets, not "{n} notes". Reason: B5 produced "1 notes", and Romanian has three plural forms (notiță, notițe, de notițe). Cost of the alternative: plural rules in i18n for one string.

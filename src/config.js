@@ -1,0 +1,22 @@
+// Read the script attributes and window.PinzConfig (spec section 3). Attributes win over PinzConfig.
+const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
+
+export function readConfig(script, win = globalThis) {
+  const d = (script && script.dataset) || {};
+  const pc = win.PinzConfig || {};
+  const pick = (k) => (d[k] !== undefined ? d[k] : pc[k]);
+  return {
+    site: pick('site') || '',
+    endpoint: pick('endpoint') || '',
+    email: pick('email') || '',
+    root: pick('root') || '',
+    annotate: String(pick('annotate')) !== 'false',
+    queryKeys: list(pick('queryKeys')),
+    lang: pick('lang') || '',
+    version: pick('version') || '',
+    colors: list(pick('colors')),
+    readOnly: String(pick('readOnly')) === 'true',
+    pageKey: typeof pc.pageKey === 'function' ? pc.pageKey : null,
+    routeKey: typeof pc.routeKey === 'function' ? pc.routeKey : null,
+  };
+}

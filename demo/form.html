@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form - Pinz demo</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem}nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}</style></head><body>
+<nav><a href="/index.html">Home</a><a href="/about.html">About</a><a href="/dataset.html?dataset=POP105A">Dataset POP105A</a><a href="/dataset.html?dataset=SOM101B">Dataset SOM101B</a><a href="/form.html">Form</a><a href="/links.html">Links</a><a href="/plain.html">Plain</a></nav>
+<main id="main">
+<h1>Form and links</h1><form id="demo-form" onsubmit="document.getElementById('out').textContent='Submitted: '+this.q.value;return false"><label>Query <input name="q" value="census"></label> <button type="submit">Search</button> <span id="out" role="status"></span></form><p><a id="ext" href="https://example.org/" target="_blank" rel="noopener">External link</a> | <a href="#section2">Jump link</a></p><p><button type="button" id="count">0 clicks</button><script>var n=0;document.getElementById("count").onclick=function(){this.textContent=++n+" clicks"}</script></p><h2 id="section2">Section 2</h2><p>Text under section 2.</p>
+</main>
+<script src="/pinz/pinz.js" defer data-site="demo" data-email="feedback@example.org" data-root="#main" data-query-keys="dataset" data-version="demo-1"></script>
+</body></html>

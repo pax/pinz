@@ -1,0 +1,130 @@
+// "Send feedback" tab (spec section 7).
+import { h, uuid } from '../dom.js';
+import { t } from '../i18n.js';
+import { ctx } from '../context.js';
+import { store } from '../store.js';
+import * as shell from './shell.js';
+import { mailBlock, mailSubject, mailtoUrl, openMail, siteLabel } from '../mail.js';
+
+const fb = { scope: 'site', message: '', email: '', quote: '', element: null, url: true, id: null, itemId: null, status: 'idle', error: '', receipt: null, last: '', hp: '' };
+const DRAFT = ['scope', 'message', 'email', 'quote', 'element', 'url', 'id', 'itemId'];
+const dkey = () => 'pinz.draft.' + ctx.cfg.site;
+
+const saveDraft = () => { try { localStorage.setItem(dkey(), JSON.stringify(Object.fromEntries(DRAFT.map((k) => [k, fb[k]])))); } catch {} };
+export function loadDraft() {
+  try { Object.assign(fb, JSON.parse(localStorage.getItem(dkey()) || '{}')); } catch {}
+}
+
+// Extension point for notes and B3: open the form with a visible quote or element.
+export function openFeedback({ quote, element, message, itemId } = {}) {
+  if (quote || element || message != null) {
+    Object.assign(fb, { quote: quote || '', element: element || null, itemId: itemId || null, receipt: null, status: 'idle', error: '', url: true });
+    if (message != null) fb.message = message;
+    if (quote || element) fb.scope = 'page';
+    fb.id = null;
+    saveDraft();
+  }
+  shell.open('feedback');
+}
+
+// New page: a quote or element from the old page no longer matches the page URL.
+export function onNavigate() {
+  if (fb.quote || fb.element) { fb.quote = ''; fb.element = null; fb.itemId = null; saveDraft(); }
+  shell.refresh();
+}
+
+function payload() {
+  const p = { site: ctx.cfg.site, scope: fb.scope, message: fb.message.trim() };
+  if (fb.scope === 'page') {
+    if (fb.url) { p.page_url = ctx.id.cleanUrl; p.page_title = document.title.slice(0, 300); }
+    const c = {};
+    if (fb.quote) c.quote = fb.quote.slice(0, 2000);
+    if (fb.element) c.element = { label: fb.element.label.slice(0, 200), selector: fb.element.selector.slice(0, 500), tag: fb.element.tag.slice(0, 20) };
+    if (c.quote || c.element) p.context = c;
+  }
+  if (ctx.cfg.version) p.version = ctx.cfg.version;
+  if (fb.email.trim()) p.reply_email = fb.email.trim();
+  p.website = fb.hp;
+  return p;
+}
+
+function mailText() {
+  const p = payload();
+  const item = { title: p.page_title, cleanUrl: p.page_url, quote: p.context?.quote, target: p.context?.element };
+  return mailBlock({ item, note: p.message }, t);
+}
+
+async function send(draw) {
+  if (!fb.message.trim()) { fb.error = t('errEmpty'); return draw(); }
+  const p = payload();
+  const sig = JSON.stringify(p);
+  if (fb.id && fb.last !== sig) fb.id = null; // changed content gets a new id; an unchanged retry keeps it
+  fb.id ||= uuid();
+  fb.last = sig;
+  fb.status = 'sending';
+  fb.error = '';
+  saveDraft();
+  draw();
+  try {
+    const r = await fetch(ctx.cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ submission_id: fb.id, ...p }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const rec = { submissionId: fb.id, receiptId: data.id ?? null, at: new Date().toISOString() };
+      fb.receipt = rec;
+      if (fb.itemId) store.getItem(fb.itemId).then((it) => it && store.putItem({ ...it, sent: [...(it.sent || []), rec] })).catch(() => {});
+      Object.assign(fb, { message: '', quote: '', element: null, id: null, itemId: null, last: '' });
+      saveDraft();
+    } else if (r.status === 429) fb.error = t('errRate', { s: r.headers.get('Retry-After') || '60' });
+    else fb.error = data.field ? t('errField', { field: data.field }) : t('errServer', { code: data.error || r.status });
+  } catch { fb.error = t('errNetwork'); }
+  fb.status = 'idle';
+  draw();
+}
+
+export function render(el) {
+  const draw = () => { if (el.isConnected) render(el); };
+  el.replaceChildren();
+  if (fb.receipt) {
+    el.append(h('div', { role: 'status' }, h('p', {}, t('receipt')), fb.receipt.receiptId != null && h('p', { class: 'mut' }, t('receiptRef', { id: fb.receipt.receiptId }))),
+      h('button', { type: 'button', onclick: () => { fb.receipt = null; draw(); } }, t('again')));
+    return;
+  }
+  const sum = h('div', { class: 'sum' });
+  const drawSum = () => {
+    sum.hidden = true;
+    sum.replaceChildren();
+    if (fb.scope !== 'page') return;
+    const rows = [];
+    const row = (label, text, small, onrm) => rows.push(h('div', {}, h('span', {}, h('b', {}, label + ': '), text, small && h('small', {}, small)),
+      h('button', { type: 'button', 'aria-label': `${t('remove')}: ${label}`, onclick: () => { onrm(); saveDraft(); drawSum(); } }, '×')));
+    if (fb.url) row(t('sumPage'), `${document.title} `, ctx.id.cleanUrl, () => { fb.url = false; });
+    if (fb.quote) row(t('sumQuote'), `“${fb.quote}”`, '', () => { fb.quote = ''; });
+    if (fb.element) row(t('sumElement'), fb.element.label || `<${fb.element.tag}>`, fb.element.selector, () => { fb.element = null; });
+    if (rows.length) { sum.hidden = false; sum.append(h('p', {}, t('willSend')), ...rows); }
+  };
+  const radio = (v, label) => h('label', { class: 'radio' }, h('input', { type: 'radio', name: 'scope', value: v, checked: fb.scope === v, onchange: () => { fb.scope = v; saveDraft(); drawSum(); } }), label);
+  const msg = h('textarea', { id: 'pz-msg', maxlength: 5000, required: true, value: fb.message, oninput: (e) => { fb.message = e.target.value; saveDraft(); } });
+  const mail = h('input', { id: 'pz-email', type: 'email', autocomplete: 'email', value: fb.email, oninput: (e) => { fb.email = e.target.value; saveDraft(); } });
+  const hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', oninput: (e) => { fb.hp = e.target.value; } });
+  const useApi = !!ctx.cfg.endpoint;
+  const go = h('button', { type: 'submit', class: 'pri', disabled: fb.status === 'sending' }, fb.status === 'sending' ? t('sending') : useApi ? t('send') : t('mailto'));
+  const form = h('form', { novalidate: true, onsubmit: (e) => {
+    e.preventDefault();
+    if (useApi) return send(draw);
+    if (!fb.message.trim()) { fb.error = t('errEmpty'); return draw(); }
+    openMail(mailtoUrl(ctx.cfg.email, mailSubject(siteLabel(), 1, t), mailText()));
+  } },
+    h('fieldset', {}, h('legend', {}, t('scope')), radio('site', t('scopeSite')), radio('page', t('scopePage'))),
+    sum,
+    h('label', { for: 'pz-msg' }, t('message')), msg,
+    h('label', { for: 'pz-email' }, t('email')), mail,
+    h('div', { class: 'hp' }, hp),
+    !useApi && h('p', { class: 'mut' }, t('mailtoHint')),
+    fb.error && h('p', { class: 'err', role: 'alert' }, fb.error),
+    h('div', { class: 'row' }, go));
+  drawSum();
+  el.append(form);
+  if (fb.error) go.focus({ preventScroll: true });
+}
+
+export const tab = { id: 'feedback', label: () => t('tabFeedback'), render };
