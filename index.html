@@ -94,7 +94,7 @@ h1 .logo{display:inline-block;border:0;vertical-align:-.2em;margin-right:.3em}
 
 <div class="w"><ol class="steps">
 <li><h3 id="t-launcher">Launcher and badge</h3>
-<p>The round pin button is the launcher. <span class="cn">1</span> The badge counts the open notes of the page. The first click also turns on <strong>Highlight text</strong>. The switch is in the panel header. It stays on for the browser tab. The panel opens on <strong>This page</strong>. The tabs are <strong>This page</strong>, <strong>All notes</strong> and <strong>Feedback</strong>.</p></li>
+<p>The round pin button is the launcher. <span class="cn">1</span> The badge counts the open notes of the page. The first click also turns on <strong>Highlight text</strong>. The switch is in the panel header. It stays on for the browser tab. The panel opens on <strong>This page</strong>. The tabs are <strong>This page</strong>, <strong>All notes</strong> and <strong>Feedback</strong>. The <strong>Pinz</strong> link in the panel footer opens a short guide for visitors.</p></li>
 </ol></div>
 <div class="wide"><img src="img/01-launcher.png" width="1280" height="800" loading="lazy" alt="A demo page in grey with the blue round launcher at the bottom right. A badge on the launcher shows 2 open notes."></div>
 
@@ -130,22 +130,27 @@ h1 .logo{display:inline-block;border:0;vertical-align:-.2em;margin-right:.3em}
 <div class="w"><ol class="steps" start="6" style="counter-reset:s 5">
 <li><h3 id="t-feedback">Feedback</h3>
 <p>The <strong>Feedback</strong> tab is a short form for the site owner. <span class="cn">1</span> It opens your email app with the text filled in. There is no server. Pinz sends nothing. On the demo and on this page, the email goes to <code>cancelarie@gov2.ro</code>.</p>
-<p class="note"><strong>Experimental in v0.2.0:</strong> <code>data-gform</code> sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not checked against a real Google Form yet. This demo does not use it. See the <a href="https://github.com/pax/pinz#send-feedback-to-a-google-form">README</a>.</p></li>
+<p class="note"><strong>Experimental:</strong> <code>data-gform</code> sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not checked against a real Google Form yet. This demo does not use it. See the <a href="https://github.com/pax/pinz#send-feedback-to-a-google-form">README</a>.</p></li>
 </ol></div>
 <div class="wide"><img src="img/07-feedback.png" width="920" height="410" loading="lazy" alt="The Feedback tab with a typed message and the Open email button."></div>
 
 <div class="w">
 <h2 id="install">Install on your site</h2>
-<p>Add one script tag. Use an exact version, never <code>@latest</code> and never a range. One bad release would then break all sites at once.</p>
-<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
+<p>Add one script tag. Load Pinz from jsDelivr, in one of two forms:</p>
+<ul>
+<li><strong>Exact version</strong> (<code>@v1.0.0</code>): the site changes only when you change the URL. Use it for your site, and when you want SRI.</li>
+<li><strong>Major version</strong> (<code>@1</code>): the site gets each 1.x release without a change. The sites of the Pinz owner and this demo use it.</li>
+</ul>
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/pax/pinz@v1.0.0/dist/pinz.js" defer
   data-site="my-site"
   data-email="feedback@example.org"
   data-root="#main"
   data-query-keys="dataset"
   data-version="2026-12-06"&gt;&lt;/script&gt;</code></pre>
-<p>To update a site, change the version in the URL.</p>
+<p>Never use <code>@latest</code>: it would also take the next major version, which can break the site.</p>
+<p>The promise of 1.x: a 1.x release keeps the stored data and its keys, every <code>data-*</code> attribute with its meaning, and the <code>window.Pinz</code> functions. A change that breaks one of these is version 2.0.0. UI changes, new options and fixes come in 1.x. With <code>@1</code>, a browser can keep its old copy of <code>pinz.js</code> for up to 7 days.</p>
 <p><strong>Self-host:</strong> copy all files of <code>dist/</code> to one folder of your site, for example <code>/pinz/</code>. Use <code>src="/pinz/pinz.js"</code>. The folder <code>dist/licenses/</code> holds the Pinz <code>LICENSE</code> and <code>NOTICE</code> and the licences of the bundled libraries. Copy it too. Pinz loads its other files from the folder of <code>pinz.js</code>.</p>
-<p><strong>Optional SRI:</strong> add <code>integrity</code> and <code>crossorigin="anonymous"</code> to the tag. SRI covers only <code>pinz.js</code>, not the lazy files. Only the exact version pins those.</p>
+<p><strong>Optional SRI:</strong> add <code>integrity</code> and <code>crossorigin="anonymous"</code> to the tag. SRI works only with an exact version, because the hash matches one file. It covers only <code>pinz.js</code>, not the lazy files. Only the exact version pins those.</p>
 <div class="warn"><strong>Do not change <code>data-site</code> or <code>data-root</code> after launch.</strong> Both are part of the key of each stored note: <code>pinz:{site}:{pageKey}:{rootId}</code>. A change orphans the notes of all visitors. The notes stay in the browser, but Pinz no longer finds them. Choose both values before the first visitor uses Pinz.</div>
 <p><code>data-query-keys="dataset"</code> makes <code>?dataset=POP105A</code> and <code>?dataset=SOM101B</code> two separate pages. Pinz drops all other query parameters.</p>
 <p><code>Pinz.version</code> is the Pinz release. <code>data-version</code> is the content version of your site.</p>
@@ -200,7 +205,7 @@ h1 .logo{display:inline-block;border:0;vertical-align:-.2em;margin-right:.3em}
 
 <h2 id="credits">Credits and licence</h2>
 <p>Pinz is free software under the <a href="https://github.com/pax/pinz/blob/main/LICENSE">Apache License 2.0</a>. Commercial use is allowed. Keep the <a href="https://github.com/pax/pinz/blob/main/NOTICE">NOTICE</a> file when you redistribute Pinz.</p>
-<p>Text highlights use <a href="https://github.com/marcellosso/penciled">Penciled</a> (<a href="https://penciled.org">penciled.org</a>) by Marcel Losso. Penciled is under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3 and ships its <a href="https://github.com/pax/pinz/blob/v0.2.0/dist/licenses/penciled.LICENSE">licence text</a> in <code>dist/licenses/</code>.</p>
+<p>Text highlights use <a href="https://github.com/marcellosso/penciled">Penciled</a> (<a href="https://penciled.org">penciled.org</a>) by Marcel Losso. Penciled is under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3 and ships its <a href="https://github.com/pax/pinz/blob/v1.0.0/dist/licenses/penciled.LICENSE">licence text</a> in <code>dist/licenses/</code>.</p>
 <p>Pinz also bundles <a href="https://floating-ui.com">Floating UI</a> (MIT, Copyright (c) 2021-present Floating UI contributors).</p>
 
 <h2 id="feedback">Tell us what you found</h2>
@@ -218,6 +223,6 @@ h1 .logo{display:inline-block;border:0;vertical-align:-.2em;margin-right:.3em}
   byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer data-site="pinz-guide" data-email="cancelarie@gov2.ro" data-root="#main" data-version="guide-1"></script>
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@1/dist/pinz.js" defer data-site="pinz-guide" data-email="cancelarie@gov2.ro" data-root="#main" data-version="guide-1"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Regenerate the media
 
-Needs Node with the repo's `node_modules` (Playwright 1.65.2, Chromium), `ffmpeg` and, optionally, `pngquant`. Both scripts start their own server on a port in 8790-8799. Both load Pinz v0.2.0 from the local `dist/`, so they work offline.
+Needs Node with the repo's `node_modules` (Playwright 1.65.2, Chromium), `ffmpeg` and, optionally, `pngquant`. Both scripts start their own server on a port in 8790-8799. Both load Pinz from the local `dist/` (the current release), so they work offline.
 
 ```
 node site/tools/capture.mjs   # writes site/img/01-launcher.png ... 07-feedback.png

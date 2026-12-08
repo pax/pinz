@@ -1,5 +1,5 @@
 // Makes site/img/*.png. Run: node site/tools/capture.mjs
-// Chromium, 1280x800 @2x, v0.2.0 from local dist/, "wireframe" host page, numbered callouts.
+// Chromium, 1280x800 @2x, Pinz from local dist/, "wireframe" host page, numbered callouts.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
