@@ -264,3 +264,12 @@
 **Hard:** Measured jsDelivr on 2026-12-09: `@0`, `@0.2`, `@v0` and `@v0.2` all resolve to 0.2.0, with `cache-control: public, max-age=604800, s-maxage=43200` (browser 7 days, CDN 12 hours).
 
 **Decided:** The guard ships before any site uses an alias. Without it, a browser-cached old `pinz.js` would ask the alias for its old chunk names, and the alias would serve the new tag, where those names do not exist (404). Branch URLs (`@main`) are not rewritten.
+
+### 2026-12-09 — Major-version delivery (`@1`); release v1.0.0
+
+**Done:** Owner decision: all sites of the owner load `@1` and get each 1.x release without a change. README "Install from the CDN" gives two forms (`@1` for the owner's sites, an exact `@vX.Y.Z` for other sites and for SRI) and the 1.x compatibility promise. `scripts/release.mjs` prints the jsDelivr purge command for the major alias. Civtech recipe moved to `@1`.
+
+**Decided:**
+- Version 1.0.0, not `@0`. Under semver, a 0.x minor release may break; a major alias says the promise clearly. Cost of the alternative: the meaning of `@0` would depend on a rule outside semver.
+- Breaking for Pinz = a change of the stored data or its keys, of a `data-*` attribute or its meaning, or of a `window.Pinz` function. UI changes are not breaking.
+- Accepted costs: one bad 1.x release reaches all sites at once (the full test run is the gate; a rollback is a new 1.x release, because jsDelivr takes the highest tag); a browser keeps an old `pinz.js` for up to 7 days; no SRI with `@1`.

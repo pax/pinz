@@ -37,10 +37,13 @@ Other commands:
 
 ## Install from the CDN
 
-Load Pinz from jsDelivr, from a git tag. Use the **exact** version:
+Load Pinz from jsDelivr, from a git tag. Pick one of two forms:
+
+- **Major version** (`@1`): the site gets each 1.x release without a change. Use it for sites that the Pinz owner runs.
+- **Exact version** (`@v1.0.0`): the site changes only when its owner changes the URL. Use it for other people's sites, and when you want SRI.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@1/dist/pinz.js" defer
   data-site="ins"
   data-email="feedback@example.org"
   data-root="#main"
@@ -49,9 +52,11 @@ Load Pinz from jsDelivr, from a git tag. Use the **exact** version:
   data-version="2026-12-06"></script>
 ```
 
-Never use `@latest` or a version range (`@0`, `@v0.1`). One bad release would then break all sites at once. A new version is a change of the version string on each site.
+Never use `@latest`: it would also take the next major version, which can break the site.
 
-Pinz loads its other files (`pinz-list.js`, `pinz-annotate.js`, `pinz-markers.js`, `chunk-*.js`, `penciled.css`) from the folder of `pinz.js`. The exact version in the URL pins them too.
+The compatibility promise of a major version: a 1.x release keeps the stored data and its keys, every `data-*` attribute with its meaning, and the `window.Pinz` functions. A change that breaks one of these is version 2.0.0, and each site then changes `@1` to `@2`. UI changes, new options and fixes come in 1.x.
+
+How fast an update arrives with `@1`: the release purges the jsDelivr copy, so new visitors get the new version at once. A browser keeps its copy of `pinz.js` for up to 7 days. Pinz loads its other files (`pinz-list.js`, `pinz-annotate.js`, `pinz-markers.js`, `chunk-*.js`, `penciled.css`) from the exact tag of the `pinz.js` that runs, so an old copy and a new release never mix.
 
 Optional: Subresource Integrity (SRI) for `pinz.js`. Compute the hash, then add `integrity` and `crossorigin="anonymous"` to the tag:
 
@@ -60,11 +65,11 @@ openssl dgst -sha384 -binary dist/pinz.js | openssl base64 -A
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v1.0.0/dist/pinz.js" defer
   integrity="sha384-HASH" crossorigin="anonymous" data-site="ins"></script>
 ```
 
-SRI covers only `pinz.js`. The browser does not check the lazy files. Only the exact version pins them.
+SRI works only with an exact version: the hash matches one file. It covers only `pinz.js`. The browser does not check the lazy files. Only the exact version pins them.
 
 ## Self-host
 
@@ -109,11 +114,11 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 
 ## Versions
 
-- `window.Pinz.version` is the Pinz release (for example `0.2.0`).
+- `window.Pinz.version` is the Pinz release (for example `1.0.0`).
 - `data-version` is the version of the content of your site. It is a different thing.
-- To update a site: change the version string in the script URL (for example `@v0.2.0` to the new tag). Self-hosted: copy the new `dist/`.
+- To update a site on `@1`: nothing to do for 1.x. For 2.0.0, change `@1` to `@2`. On an exact version: change the version string (for example `@v1.0.0` to the new tag). Self-hosted: copy the new `dist/`.
 - Changes of each version: [`CHANGELOG.md`](CHANGELOG.md).
-- A release is made with `npm run release -- <x.y.z>`. It needs a clean tree and a `## <x.y.z>` section in the changelog. It runs all tests, builds `dist/`, commits and tags. It does not push. `dist/` is tracked in git, because jsDelivr serves only files that are in git at the tag.
+- A release is made with `npm run release -- <x.y.z>`. It needs a clean tree and a `## <x.y.z>` section in the changelog. It runs all tests, builds `dist/`, commits and tags. It does not push. After the push, purge the major alias with the command that the script prints. `dist/` is tracked in git, because jsDelivr serves only files that are in git at the tag.
 
 ## Email handoff
 

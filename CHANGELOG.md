@@ -2,7 +2,9 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## Unreleased
+## 1.0.0 — 2026-12-09
+
+First stable version. Sites can load `@1` and get each 1.x release without a change. The promise of 1.x: the stored data and its keys, every `data-*` attribute with its meaning, and the `window.Pinz` functions stay. No change to stored data: notes from 0.x stay.
 
 - When `pinz.js` loads from a jsDelivr alias (`@1`, `@v0.2`), the lazy files load from the exact tag of that `pinz.js`. A cached old `pinz.js` then never asks for chunk names that only an older tag has.
 - New icon: a tilted pin with a pencil tip that draws a stroke. It replaces the plain map pin in the launcher, the markers and the extension.

@@ -1,25 +1,25 @@
 # Recipe: Pinz on civtech.gov2.ro
 
-First Pinz instance. Owner request, 2026-12-07. Repository: `~/devbox/gov2/awesome-civetch` (remote `gov2-ro/awesome-civtech-ro`). Hosting: GitHub Pages, deployed from `site/` by `.github/workflows/pages.yml`. Pinz needs no server, so GitHub Pages is enough. Civtech loads Pinz from jsDelivr at an exact version (Zeus, 2026-12-08). Current version: `v0.2.0`.
+First Pinz instance. Owner request, 2026-12-07. Repository: `~/devbox/gov2/awesome-civetch` (remote `gov2-ro/awesome-civtech-ro`). Hosting: GitHub Pages, deployed from `site/` by `.github/workflows/pages.yml`. Pinz needs no server, so GitHub Pages is enough. Civtech loads Pinz from jsDelivr at the major version `@1` (owner decision, 2026-12-09): each 1.x release arrives without a change.
 
 ## Wanted features
 
-| Feature | Pinz part | State in Pinz `v0.2.0` |
+| Feature | Pinz part | State in Pinz `v1.0.0` |
 |---|---|---|
 | Comment on a page | **This page** tab → **Add page note** | works |
 | Comment on a page element | **This page** tab → **Pick an element**; marker and pin on the element | works |
 | Text highlights and notes (penciled.org) | Penciled 0.5.3; turned on by the first launcher click | works |
 
-**Limit:** Pinz cannot hide its other two tabs yet. These are **Feedback**, which opens the visitor's email app, and **All notes**, which holds the list and the exports. The `data-features` switch is a Pinz backlog item. Until it exists, civtech shows all three tabs (from v0.2.0, **Feedback** is the last tab). Without `data-email`, **Feedback** opens an email with an empty recipient.
+**Limit:** Pinz cannot hide its other two tabs yet. These are **Feedback**, which opens the visitor's email app, and **All notes**, which holds the list and the exports. The `data-features` switch is a Pinz backlog item. Until it exists, civtech shows all three tabs (**Feedback** is the last tab). Without `data-email`, **Feedback** opens an email with an empty recipient.
 
 ## Steps
 
-1. **Pick the version.** Use the latest tag of `github.com/pax/pinz` (see `CHANGELOG.md`). Never `@latest` or a range.
+1. **Pick the version.** Use the major version `@1`. Never `@latest`: it would also take version 2, which can break the site.
 2. **No files to copy.** Pinz loads its other files from the folder of `pinz.js` on jsDelivr. Remove an old `site/pinz/` copy if one exists.
 3. **Add the script tag** to every page template, before `</body>`. That means `site/index.html` and the generators of the static pages (`scripts/entry_page.py`, `scripts/render_pages.py`, and others that write HTML). Do not edit the generated pages by hand.
 
    ```html
-   <script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
+   <script src="https://cdn.jsdelivr.net/gh/pax/pinz@1/dist/pinz.js" defer
      data-site="civtech"
      data-root="main:not([hidden])"></script>
    ```
@@ -42,4 +42,4 @@ First Pinz instance. Owner request, 2026-12-07. Repository: `~/devbox/gov2/aweso
 
 ## Update Pinz later
 
-Change the version in the script URL in the templates (for example `@v0.2.0` → `@v0.3.0`) and run step 6 again. Pinz keeps its IndexedDB schema at version 1. A new version does not lose visitor data, unless `data-site` or `data-root` changes.
+Nothing to do for 1.x releases. For version 2.0.0, change `@1` to `@2` in the templates and run step 6 again. Pinz keeps its IndexedDB schema at version 1. A new version does not lose visitor data, unless `data-site` or `data-root` changes.

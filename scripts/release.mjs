@@ -13,6 +13,7 @@ const stop = (msg) => { console.error('release: ' + msg); process.exit(1); };
 
 if (!/^\d+\.\d+\.\d+$/.test(version || '')) stop('give a version like 0.1.0: npm run release -- <x.y.z>');
 const tag = 'v' + version;
+const major = version.split('.')[0];
 if (out('git', ['status', '--porcelain'])) stop('the working tree is not clean. Commit or stash first.');
 if (out('git', ['tag', '--list', tag])) stop(`tag ${tag} exists already.`);
 if (!existsSync('CHANGELOG.md') || !new RegExp(`^## ${version.replaceAll('.', '\\.')}( |$)`, 'm').test(readFileSync('CHANGELOG.md', 'utf8'))) stop(`CHANGELOG.md has no "## ${version}" section.`);
@@ -37,4 +38,7 @@ Next steps:
   git push origin ${tag}
 Then check the CDN (one request makes jsDelivr fetch the tag):
   https://cdn.jsdelivr.net/gh/pax/pinz@${tag}/dist/pinz.js
+Then purge the major alias, so that sites on @${major} get ${tag} now and not in 12 hours:
+  curl -sS https://purge.jsdelivr.net/gh/pax/pinz@${major}/dist/pinz.js
+A new major version (${major} -> ${Number(major) + 1}) is a breaking change: each site must change its URL.
 `);
