@@ -8,10 +8,10 @@ Pinz is a self-hosted JavaScript widget for sites that want general feedback and
 A visitor can send feedback to the site owner without an account. The same visitor can keep highlights and notes in the browser. The two actions are separate.
 
 - **Launcher**: a round pin button with a count of the open notes of the page. The first click also turns on **Highlight text** (switch in the panel header; it stays on for the browser tab). Before that, Pinz only paints stored highlights and never opens the text toolbar.
-- **Feedback**: a short form (general feedback or this page). It opens the visitor's email app with the text filled in. v1 is JavaScript only: there is no server part.
+- **Feedback** (last tab): a short form (general feedback or this page). It opens the visitor's email app with the text filled in, or sends it to a Google Form of the site owner (`data-gform`, experimental). Pinz has no server part.
 - **Notes and highlights**: private, stored in the visitor's browser (IndexedDB). They never leave the browser unless the visitor sends one.
 - **This page**: private page and element notes. A noted element gets a dashed outline and a pin that opens its note.
-- **All notes**: one list for the page or the whole site, with search, jump back to the target, **Download CSV**, **Email**, JSON backup and restore, Markdown.
+- **All notes**: one list for the page or the whole site, with search and jump back to the target. **Send / Save** has Email, Download CSV, JSON backup and restore, Markdown and W3C.
 
 Text highlights use [Penciled](https://github.com/marcellosso/penciled) 0.5.3 (MIT). Design decisions are in `docs/spec.md`. Test results are in `docs/verification.md`.
 
@@ -40,7 +40,7 @@ Other commands:
 Load Pinz from jsDelivr, from a git tag. Use the **exact** version:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
   data-site="ins"
   data-email="feedback@example.org"
   data-root="#main"
@@ -60,7 +60,7 @@ openssl dgst -sha384 -binary dist/pinz.js | openssl base64 -A
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
   integrity="sha384-HASH" crossorigin="anonymous" data-site="ins"></script>
 ```
 
@@ -109,9 +109,9 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 
 ## Versions
 
-- `window.Pinz.version` is the Pinz release (for example `0.1.0`).
+- `window.Pinz.version` is the Pinz release (for example `0.2.0`).
 - `data-version` is the version of the content of your site. It is a different thing.
-- To update a site: change the version string in the script URL (`@v0.1.0` to the new tag). Self-hosted: copy the new `dist/`.
+- To update a site: change the version string in the script URL (for example `@v0.2.0` to the new tag). Self-hosted: copy the new `dist/`.
 - Changes of each version: [`CHANGELOG.md`](CHANGELOG.md).
 - A release is made with `npm run release -- <x.y.z>`. It needs a clean tree and a `## <x.y.z>` section in the changelog. It runs all tests, builds `dist/`, commits and tags. It does not push. `dist/` is tracked in git, because jsDelivr serves only files that are in git at the tag.
 

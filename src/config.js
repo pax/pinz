@@ -26,3 +26,7 @@ export function readConfig(script, win = globalThis) {
     routeKey: typeof pc.routeKey === 'function' ? pc.routeKey : null,
   };
 }
+
+// A jsDelivr alias (@1, @v0.2, @latest) can point to a newer tag than the pinz.js in the browser cache (7 days).
+// The lazy files have hashed names, so they must come from the exact tag of this pinz.js. Branches stay as they are.
+export const exactCdn = (src, v) => String(src).replace(/^(https:\/\/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^/@]+)@(?:latest|v?\d+(?:\.\d+){0,2})\//, `$1@v${v}/`);

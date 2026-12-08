@@ -1,4 +1,4 @@
-import { readConfig } from './config.js';
+import { readConfig, exactCdn } from './config.js';
 import { ctx, recompute, rootEl } from './context.js';
 import { setLang, t } from './i18n.js';
 import { h } from './dom.js';
@@ -20,7 +20,7 @@ function init() {
   feedback.loadDraft();
   shell.addTab(notes.tab);
   // The list loads on first use (pinz-list.js, spec D2): it works on every page, with or without highlights.
-  const base = ctx.cfg.base || (script && script.src);
+  const base = ctx.cfg.base || (script && script.src && exactCdn(script.src, VERSION));
   const hasSrc = !!base;
   const lazy = (file) => new URL(file, base).href;
   let listP;

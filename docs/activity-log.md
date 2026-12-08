@@ -256,3 +256,11 @@
 - The footer link picks `#ro` from the Pinz language (`data-lang`, else `<html lang>`), not a fixed `#ro`. Reason: the owner wants the Romanian text for the current projects, and they all run in Romanian; an English site gets the English part. Cost of a fixed `#ro`: English sites open the Romanian text. This is my reading of the request, not the owner's words.
 - One SVG file in `site/img/` serves the README, the guide page and the extension icons. Cost of a copy in `docs/`: two files to keep the same.
 - The site media and the demo launcher keep the old icon until the next release, because the capture scripts and the demo load the released `dist/`.
+
+### 2026-12-09 — Consistency pass; lazy files pinned to the exact tag (Opus)
+
+**Done:** README: the CDN and self-host examples say `@v0.2.0` (three places still said `@v0.1.0`); the feature list names **Send / Save**, the last **Feedback** tab and `data-gform`. `docs/guide.md` and `site/index.html` already said v0.2.0. New `exactCdn()` in `src/config.js`: when `pinz.js` loads from a jsDelivr alias (`@1`, `@v0.2`, `@latest`), the lazy files load from `@v<exact version>`. 41 unit and 94 e2e tests pass (2 skipped).
+
+**Hard:** Measured jsDelivr on 2026-12-09: `@0`, `@0.2`, `@v0` and `@v0.2` all resolve to 0.2.0, with `cache-control: public, max-age=604800, s-maxage=43200` (browser 7 days, CDN 12 hours).
+
+**Decided:** The guard ships before any site uses an alias. Without it, a browser-cached old `pinz.js` would ask the alias for its old chunk names, and the alias would serve the new tag, where those names do not exist (404). Branch URLs (`@main`) are not rewritten.
