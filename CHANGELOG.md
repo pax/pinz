@@ -1,0 +1,20 @@
+# Changelog
+
+Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
+
+## 0.1.0 — 2026-12-09
+
+Unreleased until the tag `v0.1.0` exists.
+
+First version. JavaScript only: there is no server part.
+
+- Launcher: a round pin button with a count of the open notes of the page. The first click turns on **Highlight text**.
+- Feedback: a short form that opens the visitor's email app with the text filled in.
+- Notes and highlights: private, stored in the visitor's browser (IndexedDB). Text highlights use Penciled.
+- This page: page notes and element notes. A noted element gets an outline and a pin.
+- All notes: one list for the page or the site, with search and jump back to the target. Exports: CSV, email, JSON backup and restore, Markdown.
+- English and Romanian interface.
+- Licence: Apache-2.0 (`LICENSE`, `NOTICE`). A banner with the version is in each built file.
+- A small "Pinz" link in the panel footer. `data-credit="false"` hides it.
+- `window.Pinz.version` comes from `package.json` at build time.
+- Delivery from a CDN: the lazy files load from the folder of `pinz.js` on any origin (tested with two origins). `dist/` is tracked in git and written only by `npm run release`.
