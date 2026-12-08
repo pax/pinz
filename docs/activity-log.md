@@ -181,3 +181,23 @@
 **Hard:** Nothing.
 
 **Decided:** No change. The CORS header is present, so the lazy `import()` of the other files works from any site origin.
+
+### 2026-12-08 — B7 browser extension scaffold (Sonnet)
+
+**Done:**
+- Spike, before any build: a throw-away MV3 extension (content script, one web-accessible ESM file) on `https://en.wikipedia.org/wiki/Pin`, Playwright Chromium (`channel: 'chromium'`, headless, `--load-extension`). Result: `CSS.highlights` exists and `CSS.highlights.set` works; `attachShadow` works; `import(chrome.runtime.getURL('m.js'))` works and `import.meta.url` is `chrome-extension://...`. No stop.
+- `extension/` (manifest, `background.js`, `content.js`, `prelude.js`, icons 16/32/48/128 from the launcher pin) and `scripts/build-ext.mjs` (`npm run build:ext` writes `build/extension/`). The build reuses `scripts/build.mjs` for the lazy files, then drops `pinz.js`. Sizes: `content.js` 31.5 kB, `background.js` 2.2 kB.
+- Store seam: `src/store.js` keeps the 9 IndexedDB methods as `idbStore`; `store` forwards to an implementation set by `setStore`. `src/store-message.js`: `messageStore(send)` and `handleStoreMessage(store, msg)`, message `{ op, args }` -> `{ ok, result | error }`; `pinz:items` fires in the page after each write.
+- Config: `base` (lazy-file folder; also for `penciled.css`) and `ext`. `queryKeys: ['*']` keeps all parameters except `utm_*`, `fbclid`, `gclid`, `mc_eid`, `ref`. Extension: `navigation` `navigatesuccess`, else a 500 ms poll; no `history` patch. The Feedback tab and the per-note "Send" button hide when `ext` is set and `email` and `endpoint` are empty.
+- Tests: unit 30 -> 33 (message round trip with a fake send, errors, unknown op, wildcard query rule). e2e: new `tests/e2e/ext.spec.js` (Chromium only; WebKit and Firefox skip it). Full run: unit 33/33; e2e 79 passed, 2 skipped. The flaky marker test passed.
+
+**Hard:**
+- The e2e test cannot click the toolbar button or accept the permission prompt. The test build (`build-ext.mjs --test`, `build/extension-test/`) adds a static content script for `127.0.0.1` and `localhost`. The click path (`permissions.request`, `registerContentScripts`) is not covered by a test.
+- All demo pages load the embed, so the test serves a bare page with `context.route`.
+- Embed `pinz.js` gzip: 11,871 B before, 12,075 B after (+204 B). Gzip -9: 11,868 and 12,075.
+
+**Decided:**
+- `store` stays one exported object that forwards each call. Alternative: a build-time alias. Cost of the alias: a second embed bundle config.
+- Turn-off unregisters the script and reloads the tab. Alternative: hide the widget. Cost: highlights stay on the page and a later turn-on needs more state.
+- Host permission pattern is `*://<hostname>/*` (no port; Chrome match patterns ignore it). The site key is `location.host` (with port).
+- Hide the per-note "Send" button too, not only the tab: it opens the hidden tab.

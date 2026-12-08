@@ -114,6 +114,21 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 
 The visitor shares notes in three ways: **Download CSV**, **Email** (a `mailto:` link with the subject `[site] Feedback: N notes` and the list as plain text), or **JSON backup** (to restore later). When the email text is over 1,800 characters, Pinz first downloads the CSV. Then it opens the email with as many whole items as fit and a line that asks the visitor to attach the file.
 
+## Browser extension (preview)
+
+The extension runs Pinz on any site (Chromium: Chrome, Edge, Brave). Notes live in the extension, not in the page. It is a preview: no store listing.
+
+1. Run `npm run build:ext`. The build writes the unpacked extension to `build/extension/`.
+2. Open `chrome://extensions`. Turn on **Developer mode**.
+3. Click **Load unpacked** and choose `build/extension/`.
+4. Open a web page. Click the Pinz button in the toolbar. Chrome asks for access to that site. Allow it.
+5. Pinz now loads on each page of that site. Click the button again to turn Pinz off for the site.
+
+Differences from the embed:
+- The site key is the host (for example `en.wikipedia.org`). The page key keeps all query parameters, except `utm_*`, `fbclid`, `gclid`, `mc_eid` and `ref`.
+- There is no **Feedback** tab: the extension has no email or endpoint.
+- Notes do not sync between devices and do not move between the embed and the extension.
+
 ## Receiver (parked)
 
 A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-06: v1 is JavaScript only. Setup and tests are in `receiver/README.md`. The widget still posts to `data-endpoint` when it is set, but v1 does not test or support that path. Its browser tests are in `tests/e2e/parked/`.
