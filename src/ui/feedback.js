@@ -127,4 +127,6 @@ export function render(el) {
   if (fb.error) go.focus({ preventScroll: true });
 }
 
-export const tab = { id: 'feedback', label: () => t('tabFeedback'), render };
+// No send channel in the extension build: hide the tab.
+export const canSend = () => !ctx.cfg.ext || !!(ctx.cfg.endpoint || ctx.cfg.email);
+export const tab = { id: 'feedback', label: () => t('tabFeedback'), render, hidden: () => !canSend() };

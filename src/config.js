@@ -14,6 +14,8 @@ export function readConfig(script, win = globalThis) {
     markers: String(pick('markers')) !== 'false',
     queryKeys: list(pick('queryKeys')),
     lang: pick('lang') || '',
+    base: pc.base || '', // folder URL of the lazy files (extension build)
+    ext: pc.ext === true, // extension build
     version: pick('version') || '',
     colors: list(pick('colors')),
     credit: String(pick('credit')) !== 'false',

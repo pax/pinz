@@ -67,7 +67,7 @@ export default function init(Pinz) {
   if (supported) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = new URL('penciled.css', import.meta.url).href;
+    css.href = new URL('penciled.css', Pinz.config.base || import.meta.url).href;
     document.head.append(css);
   }
   Pinz.annotate = { an: () => an, settled: () => chain, reinit: start };

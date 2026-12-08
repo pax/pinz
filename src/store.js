@@ -29,7 +29,7 @@ async function run(store, mode, fn) {
 // Item writes fire 'pinz:items' (badge and markers redraw).
 const changed = (r) => (dispatchEvent(new Event('pinz:items')), r);
 
-export const store = {
+const idbStore = {
   putItem: (item) => run('items', 'readwrite', (s) => s.put(item)).then(changed),
   deleteItem: (id) => run('items', 'readwrite', (s) => s.delete(id)).then(changed),
   getItem: (id) => run('items', 'readonly', (s) => s.get(id)),
@@ -41,3 +41,10 @@ export const store = {
   listHighlights: (documentId) => run('highlights', 'readonly', (s) => s.index('documentId').getAll(documentId)),
   listSiteHighlights: (site) => run('highlights', 'readonly', (s) => s.index('site').getAll(site)),
 };
+
+// The extension swaps the implementation (setStore); the embed keeps the IndexedDB one.
+let impl = idbStore;
+export const setStore = (s) => { impl = s; };
+export const STORE_OPS = Object.keys(idbStore);
+export const store = Object.fromEntries(STORE_OPS.map((op) => [op, (...a) => impl[op](...a)]));
+export { idbStore };

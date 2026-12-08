@@ -60,3 +60,11 @@ test('config: attributes win over PinzConfig', () => {
   assert.equal(readConfig({ dataset: { credit: 'false' } }, {}).credit, false);
   assert.equal(readConfig(null, { PinzConfig: { credit: false } }).credit, false);
 });
+
+test("queryKeys ['*'] keeps all parameters except tracking ones", () => {
+  const c = { queryKeys: ['*'] };
+  assert.equal(pageKey('https://x.org/p?b=2&a=1&utm_source=n&fbclid=z&gclid=g&mc_eid=m&ref=r&UTM_x=1', c), '/p?a=1&b=2');
+  assert.equal(pageKey('https://x.org/p?utm_medium=a', c), '/p');
+  assert.equal(cleanUrl('https://x.org/p?q=1&gclid=g', c), 'https://x.org/p?q=1');
+  assert.equal(pageKey('https://x.org/p?a=1', { queryKeys: [] }), '/p'); // the embed default does not change
+});

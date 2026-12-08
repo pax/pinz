@@ -6,7 +6,7 @@ import { store } from '../store.js';
 import { build, resolve } from '../target.js';
 import { startPicker, flash } from '../picker.js';
 import * as shell from './shell.js';
-import { openFeedback } from './feedback.js';
+import { openFeedback, canSend } from './feedback.js';
 
 const view = { el: null, adding: null, editId: null, delId: null, focus: '', show: '' };
 const now = () => new Date().toISOString();
@@ -70,7 +70,7 @@ function row(it) {
       ? [h('button', { type: 'button', class: 'pri', 'data-f': 'yes' + it.id, onclick: () => { view.delId = null; store.deleteItem(it.id).then(draw); } }, t('confirmDel')),
         h('button', { type: 'button', onclick: () => { view.delId = null; view.focus = 'del' + it.id; draw(); } }, t('cancel'))]
       : h('button', { type: 'button', 'data-f': 'del' + it.id, onclick: () => { view.delId = it.id; view.focus = 'yes' + it.id; draw(); } }, t('del')),
-    h('button', { type: 'button', onclick: () => openFeedback({ message: it.note, element: isEl ? { label: it.target.label, selector: it.target.selector, tag: it.target.tag } : null, itemId: it.id, scope: 'page' }) }, t('sendNote')),
+    canSend() && h('button', { type: 'button', onclick: () => openFeedback({ message: it.note, element: isEl ? { label: it.target.label, selector: it.target.selector, tag: it.target.tag } : null, itemId: it.id, scope: 'page' }) }, t('sendNote')),
   ];
   if (isEl && state === 'resolved') acts.push(h('button', { type: 'button', onclick: () => {
     const r = resolve(it.target);
@@ -82,7 +82,7 @@ function row(it) {
   return h('li', { class: 'note' + (it.status === 'done' ? ' done' : ''), 'data-id': it.id, tabindex: '-1' },
     h('div', { class: 'meta' }, isEl ? `${t('kindElement')}: ${label}` : t('kindPage'), state && state !== 'resolved' && h('span', { class: 'warn' }, ' · ' + t(state === 'ambiguous' ? 'ambiguous' : 'notFound'))),
     h('p', { class: 'txt' }, it.note),
-    h('div', { class: 'acts' }, acts.flat()),
+    h('div', { class: 'acts' }, acts.flat().filter(Boolean)),
     it.sent?.length > 0 && h('div', { class: 'meta' }, t('sent', { n: it.sent.length })));
 }
 

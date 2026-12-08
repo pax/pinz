@@ -21,8 +21,9 @@ function init() {
   shell.addTab(feedback.tab);
   shell.addTab(notes.tab);
   // The list loads on first use (pinz-list.js, spec D2): it works on every page, with or without highlights.
-  const hasSrc = script && script.src;
-  const lazy = (file) => new URL(file, script.src).href;
+  const base = ctx.cfg.base || (script && script.src);
+  const hasSrc = !!base;
+  const lazy = (file) => new URL(file, base).href;
   let listP;
   const loadList = () => (listP ||= import(lazy('pinz-list.js')).then((m) => m.default(window.Pinz)));
   if (hasSrc) {
@@ -36,9 +37,15 @@ function init() {
       feedback.onNavigate();
     }
   };
-  for (const m of ['pushState', 'replaceState']) {
-    const orig = history[m];
-    history[m] = function () { const r = orig.apply(this, arguments); setTimeout(check, 0); return r; };
+  if (ctx.cfg.ext) {
+    // A content script runs in an isolated world: it does not see the page calls to history.pushState.
+    if (window.navigation) navigation.addEventListener('navigatesuccess', () => check());
+    else setInterval(check, 500);
+  } else {
+    for (const m of ['pushState', 'replaceState']) {
+      const orig = history[m];
+      history[m] = function () { const r = orig.apply(this, arguments); setTimeout(check, 0); return r; };
+    }
   }
   addEventListener('popstate', () => check());
   addEventListener('hashchange', () => check());
