@@ -148,6 +148,8 @@ A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-
 
 Pinz is licensed under the [Apache License 2.0](LICENSE). Commercial use is allowed. When you redistribute Pinz (also the built files), keep the [`NOTICE`](NOTICE) file and the licence text. The bundled libraries (Penciled and Floating UI, both MIT) have their licences in `dist/licenses/`.
 
+Text highlights use [Penciled](https://github.com/marcellosso/penciled) ([penciled.org](https://penciled.org)) by Marcel Losso, under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3; its licence text is [`dist/licenses/penciled.LICENSE`](dist/licenses/penciled.LICENSE). Pinz also bundles [Floating UI](https://floating-ui.com) (MIT, Copyright (c) 2021-present Floating UI contributors).
+
 The panel footer shows a small "Pinz" link to https://github.com/pax/pinz. It is a courtesy, not a licence duty. Set `data-credit="false"` (or `PinzConfig.credit = false`) to hide it.
 
 ## Known limits
