@@ -163,3 +163,13 @@
 **Done:** Accepted B6. Checked in Chrome: pin launcher, the badge count, tabs on one row, no reply-email field in email mode, element pick on a table link (no navigation), dashed marker with a pin, and the pin follows the link after **Shuffle rows**. No console errors. e2e 72/72 (agent run), `node --test` 30/30 (Opus run).
 
 **Decided:** Accept the lazy `pinz-markers.js` (pinz.js stays at 11.7 kB gzip, under the 12 kB budget). Cost of keeping the markers in pinz.js: 12.2 kB, over the budget.
+
+### 2026-12-08 — Review of the release brief (Opus); local release v0.1.0
+
+**Done:** Reviewed the Sonnet commits 716c18b–d0ae6a6 against the brief. Filled in the holder `pax` (owner answer, 2026-12-08) in `NOTICE` and the `package.json` author. Ran `npm run release -- 0.1.0`: 30 unit tests and 78 e2e tests pass (Chromium, WebKit, Firefox). Commit 05e76be `release: v0.1.0` (14 `dist/` files), annotated tag `v0.1.0`, local only. `dist/pinz.js` starts with the banner and has the version `0.1.0`.
+
+**Hard:** Nothing in the release run. The flaky marker test did not fail in this run.
+
+**Decided:**
+- The changelog date is the date of the release run (2026-12-08), not the brief date. The "Unreleased" line is removed before the release commit, because the release commit would freeze it.
+- The jsDelivr check waits for the owner's push of `main` and the tag.
