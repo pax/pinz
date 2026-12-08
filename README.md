@@ -91,6 +91,7 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 | --- | --- | --- |
 | `data-site` | yes | Site key. Scopes all local data. Do not change it after launch (see the warning above). |
 | `data-endpoint` | no | Parked. URL for a feedback `POST` to the parked receiver (see below). Not used in v1. |
+| `data-gform` | no | Pre-filled link of a Google Form: **Send** goes to the form (see "Send feedback to a Google Form"). Used when `data-endpoint` is not set. A bad link gives a console warning and the email handoff. |
 | `data-email` | no | Recipient of the email handoff (**Feedback** and **Email** in All notes). Without it, the email opens with no recipient and the visitor fills it in. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. Do not change it after launch (see the warning above). |
 | `data-annotate` | no | `false` turns text highlights off. All notes, notes and exports still work. A page can also set `data-pinz-annotate="false"` on the root. |
@@ -135,10 +136,31 @@ Differences from the embed:
 
 A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-06: v1 is JavaScript only. Setup and tests are in `receiver/README.md`. The widget still posts to `data-endpoint` when it is set, but v1 does not test or support that path. Its browser tests are in `tests/e2e/parked/`.
 
+## Send feedback to a Google Form
+
+Use this when you want feedback in a sheet, with no server and no API key.
+
+1. Make a Google Form with three long-answer questions: **Message**, **Page**, **Details**. Add other questions if you want (for example a hidden **Source**).
+2. In the form settings, set: no sign-in required, and do not collect email addresses.
+3. Click **Get pre-filled link**. Type the answer `MESSAGE` in the Message question, `PAGE` in Page and `DETAILS` in Details. A question with any other answer (for example `pinz-demo` in Source) is sent with that fixed answer.
+4. Click **Get link** and copy the long link. It starts with `https://docs.google.com/forms/d/e/`. Short `forms.gle` links do not work.
+5. Set it on the script tag: `data-gform="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&entry.1=MESSAGE&…"`.
+
+`MESSAGE` is required. `PAGE` gets the page title and link. `DETAILS` gets lines such as `site`, `scope`, `quote`, `element`, `version`, `reply` (the email of the visitor), `pinz` and `submission`. Without a `PAGE` question, the page line goes into `DETAILS`.
+
+Limits:
+
+- The browser cannot read the answer of Google. Pinz shows "Thank you" when the request leaves the browser. It cannot confirm that Google saved the answer. Check the response sheet after you set up the form.
+- The form has no spam protection. Pinz has only a hidden honeypot field.
+- If your site has a Content Security Policy, add `connect-src https://docs.google.com`.
+- The data goes to Google. The visitor sees the line "Pinz sends this to a Google Form of the site owner."
+- If the request fails (no network, blocked), the visitor sees an error and an **Open email** button. The button opens the same text in the email app.
+- Google does not document this use of `formResponse`. It has worked for many years, but it can change.
+
 ## Privacy model
 
 - Private notes and highlights stay in the visitor's browser (IndexedDB, database `pinz`). Saving them sends no request. The browser test checks this.
-- Pinz sends no data. The visitor presses **Open email** or **Email** and sends the message from the email app. The form shows the page link, quote or element that go with the message. The visitor can remove each one.
+- Pinz sends data only when the visitor presses **Send** or **Email**, and only to the channel the site set: the email app, a Google Form or an endpoint. The form shows the page link, quote or element that go with the message. The visitor can remove each one.
 - A sent item is a snapshot. The private item stays in the browser. The private note of a highlight is never part of a submission.
 - The feedback draft is kept in `localStorage`.
 - Saved page links drop credentials and query parameters that are not in `data-query-keys`.

@@ -15,7 +15,7 @@
 - [ ] Pilot integration on ins.gov2.ro: replace `dev-notes.js` loading in `site-chrome.js` with the Pinz script tag (after v1 passes the checks).
 - [ ] JSON restore has no tombstones: a record deleted after the backup returns on restore (merge by id).
 - [x] B8 — Soft-launch guide, live demo and media (`site/BRIEF.md`, report `site/REPORT.md`). Live at https://pax.github.io/pinz/ on branch `gh-pages` (subtree split of `site/`). To redeploy: commit site/, then `git subtree split --prefix site -b gh-pages` and `git push origin gh-pages` (force-push when the split rewrites the branch).
-- [ ] B9 — Send feedback to a Google Form, `data-gform` (`docs/briefs/B9-google-form-send.md`). No API key; the send is not confirmed (no-cors).
+- [x] B9 — Send feedback to a Google Form, `data-gform` (`docs/briefs/B9-google-form-send.md`). No API key; the send is not confirmed (no-cors). Built with mocked tests (`docs/reports/B9-report.md`); the spike and the real-form check wait for the test form (next line).
 - [ ] Waits for owner: test Google Form for B9. Three long-answer questions (Message, Page, Details), no sign-in required, no email collection. Paste its pre-filled link with the answers `MESSAGE`, `PAGE`, `DETAILS`.
 
 ## Later

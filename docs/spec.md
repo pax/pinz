@@ -19,6 +19,7 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 | D11 | Tests: **Playwright** (`@playwright/test`) for the acceptance checks, on Chromium, WebKit and Firefox. PHP receiver tests: plain PHP script `receiver/tests/run.php`, no PHPUnit. | The checks are browser behaviors. WebKit stands in for Safari. | — |
 | D13 | **Highlights on demand.** Penciled starts in `readOnly` mode, and only when the page has stored highlights. The first click on the launcher turns on **annotation mode** (Penciled editing) and stores it in `sessionStorage['pinz.mode.{site}']` (`on` or `off`). A switch in the panel header turns it off again (back to `readOnly`, or no Penciled when the page has no highlights). `pinz-annotate.js` loads only in these two cases. A cross-page jump (D7) needs only `readOnly`. Element markers (`pinz-markers.js`) load only when the page has an element note. | Before B6, the Penciled toolbar opened on every text selection at page load, before the visitor chose to use Pinz. A visitor who only reads must not see a tool. A page without highlights needs no 40 kB of Penciled. | Always on (B3 behavior): toolbar interrupts normal text selection (copy, search). A per-page opt-in attribute: the site owner decides, the visitor cannot. |
 | D12 | No git commits by the agents. The owner commits. | Repository has no first commit yet; the owner decides its shape. | — |
+| D14 | **Send feedback to a Google Form.** `data-gform` (or `PinzConfig.gform`) holds the pre-filled link of a form. Its answers `MESSAGE` (required), `PAGE` and `DETAILS` mark the questions; other pre-filled answers are sent as constants. Only long `docs.google.com/forms/d/e/<ID>/viewform` links are valid; `forms.gle` and bad links give a `console.warn` and the email handoff. Channel order: `data-endpoint`, then `data-gform`, then email. Pinz sends `POST …/formResponse` with `fetch` and `mode: 'no-cors'`. A resolved promise shows the receipt (Google does not confirm the save); a rejected one shows an error and **Open email**. A filled honeypot shows the receipt and sends nothing. | No API key, no server, no sign-up. The answers go to the form's response sheet. | Apps Script web app: confirms the send, but needs a deploy and a `text/plain` body to avoid a CORS preflight (later). Form services such as Formspree: sign-up and a third party. |
 
 ## 2. Repository layout
 
@@ -57,7 +58,7 @@ docs/
 | Attribute | Required | Meaning |
 |---|---|---|
 | `data-site` | yes | Site key. Scopes all local data and submissions. |
-| `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses the email handoff. |
+| `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses `data-gform` (D14) or else the email handoff. |
 | `data-email` | no | Recipient for the `mailto:` handoff (**Send feedback**, **Email** in the list, per-item **Email**). Without it, the email has no recipient. The **Send feedback** tab is shown in both cases. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
 | `data-credit` | no | `false` hides the small "Pinz" link in the panel footer. Default: shown. |
@@ -84,7 +85,7 @@ Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`.
 - The launcher is a round icon button. Accessible name: `Feedback and notes` (`Feedback și notițe`), with `, {n} open notes on this page` when items are open, or `, all notes on this page are done` (a dot, no number) when all are done. The count covers items of the current `pageKey` with status `open`, of all three kinds. It updates after each item write (`pinz:items` event from the store) and after navigation.
 - Tabs: **Feedback**, **This page**, **All notes** (`Feedback`, `Pagina`, `Toate notițele`). They fit on one row.
 - Pins: a `button` in a fixed layer of the Pinz shadow root, at the top-right corner of the element. They follow `resize`, `scroll` (one `requestAnimationFrame` per frame) and DOM changes in the content root (`MutationObserver`, throttled to 150 ms). A click opens **This page**, scrolls to the note and focuses it.
-- The reply-email field of the feedback form shows only when `data-endpoint` is set.
+- The reply-email field of the feedback form shows only when `data-endpoint` or `data-gform` is set.
 
 ## 5. Element targets
 

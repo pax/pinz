@@ -4,6 +4,7 @@ Each version has one section. The Pinz version is `window.Pinz.version`. It is n
 
 ## Unreleased
 
+- `data-gform`: send feedback to a Google Form with **Send**. No server and no API key. If the request fails, **Open email** opens the same text. See the README.
 - `dist/licenses/` also holds the Pinz `LICENSE` and `NOTICE` (`pinz.LICENSE`, `pinz.NOTICE`), so a self-hosted copy of the folder keeps them.
 
 ## 0.1.0 — 2026-12-08
