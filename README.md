@@ -17,7 +17,7 @@ Needs Node (tested with 22). No other runtime.
 
 ```
 npm install
-npm start          # builds dist/, then serves the demo at http://127.0.0.1:8787/
+npm start          # builds build/, then serves the demo at http://127.0.0.1:8787/
 ```
 
 The demo has six pages: home, about, two `?dataset=` variants of a dynamic table (shuffle, remove row, duplicate link), a link list, a form page, and a page with `data-annotate="false"`.
@@ -26,13 +26,50 @@ Other commands:
 
 | Command | What |
 | --- | --- |
-| `npm run build` | Build `dist/` with esbuild. |
+| `npm run build` | Build to `build/` (dev output, not in git) with esbuild. |
+| `npm run release -- <x.y.z>` | Release: checks, tests, version, `dist/`, commit and tag. No push. See Versions. |
 | `npm test` | Node unit tests. |
 | `npm run test:e2e` | Playwright acceptance checks on Chromium, WebKit and Firefox. Install browsers first: `npx playwright install chromium webkit firefox`. |
 
-## Embed
+## Install from the CDN
 
-Copy `dist/*` (all files, including `chunk-*.js`, `penciled.css` and `licenses/`) to one folder of your site, for example `/pinz/`. Pinz loads its other files from the folder of `pinz.js`.
+Load Pinz from jsDelivr, from a git tag. Use the **exact** version:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+  data-site="ins"
+  data-email="feedback@example.org"
+  data-root="#main"
+  data-query-keys="dataset"
+  data-lang="ro"
+  data-version="2026-12-06"></script>
+```
+
+Never use `@latest` or a version range (`@0`, `@v0.1`). One bad release would then break all sites at once. A new version is a change of the version string on each site.
+
+Pinz loads its other files (`pinz-list.js`, `pinz-annotate.js`, `pinz-markers.js`, `chunk-*.js`, `penciled.css`) from the folder of `pinz.js`. The exact version in the URL pins them too.
+
+Optional: Subresource Integrity (SRI) for `pinz.js`. Compute the hash, then add `integrity` and `crossorigin="anonymous"` to the tag:
+
+```
+openssl dgst -sha384 -binary dist/pinz.js | openssl base64 -A
+```
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+  integrity="sha384-HASH" crossorigin="anonymous" data-site="ins"></script>
+```
+
+SRI covers only `pinz.js`. The browser does not check the lazy files. Only the exact version pins them.
+
+## Self-host
+
+Copy `dist/*` (all files, including `chunk-*.js`, `penciled.css` and `licenses/`) to one folder of your site, for example `/pinz/`. Use the same `<script>` tag with `src="/pinz/pinz.js"`.
+
+> [!WARNING]
+> **Do not change `data-site` or `data-root` after launch.** Both are part of the stored key of each highlight and note (`pinz:{site}:{pageKey}:{rootId}`). A change orphans the notes of all visitors. They stay in the browser, but Pinz no longer finds them. Choose both values before the first visitor uses Pinz.
+
+The script tag for a self-hosted copy:
 
 ```html
 <script src="/pinz/pinz.js" defer
@@ -50,19 +87,28 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 
 | Attribute | Required | Meaning |
 | --- | --- | --- |
-| `data-site` | yes | Site key. Scopes all local data. |
+| `data-site` | yes | Site key. Scopes all local data. Do not change it after launch (see the warning above). |
 | `data-endpoint` | no | Parked. URL for a feedback `POST` to the parked receiver (see below). Not used in v1. |
 | `data-email` | no | Recipient of the email handoff (**Feedback** and **Email** in All notes). Without it, the email opens with no recipient and the visitor fills it in. |
-| `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
+| `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. Do not change it after launch (see the warning above). |
 | `data-annotate` | no | `false` turns text highlights off. All notes, notes and exports still work. A page can also set `data-pinz-annotate="false"` on the root. |
 | `data-markers` | no | `false` turns off the outline and the pin on noted elements. |
 | `data-query-keys` | no | Comma list of query parameters that identify a page (example `dataset`). Other parameters are dropped from the page key and the saved link. |
 | `data-lang` | no | `en` or `ro`. Default: `<html lang>`, else `en`. |
-| `data-version` | no | Content or build version, stored with each item and submission. |
+| `data-version` | no | Content or build version of the site, stored with each item and submission. It is not the Pinz version. |
+| `data-credit` | no | `false` hides the small "Pinz" link in the panel footer. |
 | `data-colors` | no | Comma list of `name` or `name:#hex` for the highlight colors. |
 | `data-read-only` | no | `true`: show highlights, allow no change. |
 
 `PinzConfig` also takes two functions: `pageKey(location)` and `routeKey(location)` (for hash-routed apps). Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`. Call `Pinz.refresh()` after a client-side route change that Pinz cannot see.
+
+## Versions
+
+- `window.Pinz.version` is the Pinz release (for example `0.1.0`).
+- `data-version` is the version of the content of your site. It is a different thing.
+- To update a site: change the version string in the script URL (`@v0.1.0` to the new tag). Self-hosted: copy the new `dist/`.
+- Changes of each version: [`CHANGELOG.md`](CHANGELOG.md).
+- A release is made with `npm run release -- <x.y.z>`. It needs a clean tree and a `## <x.y.z>` section in the changelog. It runs all tests, builds `dist/`, commits and tags. It does not push. `dist/` is tracked in git, because jsDelivr serves only files that are in git at the tag.
 
 ## Email handoff
 
@@ -80,6 +126,12 @@ A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-
 - The feedback draft is kept in `localStorage`.
 - Saved page links drop credentials and query parameters that are not in `data-query-keys`.
 - Restoring a JSON backup merges by item id. A record deleted after the backup returns on restore (no tombstones yet).
+
+## Licence and credit
+
+Pinz is licensed under the [Apache License 2.0](LICENSE). Commercial use is allowed. When you redistribute Pinz (also the built files), keep the [`NOTICE`](NOTICE) file and the licence text. The bundled libraries (Penciled and Floating UI, both MIT) have their licences in `dist/licenses/`.
+
+The panel footer shows a small "Pinz" link to https://github.com/pax/pinz. It is a courtesy, not a licence duty. Set `data-credit="false"` (or `PinzConfig.credit = false`) to hide it.
 
 ## Known limits
 

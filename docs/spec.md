@@ -7,8 +7,8 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 | # | Decision | Why | Cost of the alternative |
 |---|---|---|---|
 | D1 | **Parked 2026-12-06 by owner decision.** v1 is JavaScript only; feedback and lists go out by email (`mailto:`), CSV or JSON backup. The reference receiver and inbox stay in `receiver/` (**PHP 8.1+ with PDO SQLite**, no framework), unchanged, for later. Original decision: | The pilot `ins.gov2.ro` is static files on DreamHost, which runs PHP only. A same-origin receiver there must be PHP. `php -S` also gives the one-command local start. | A Node or Python receiver cannot run on DreamHost. It needs a second origin (CORS, cookies, a VPS service) for the pilot. |
-| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, launcher and badge, feedback, notes, the label of the list tab) plus three lazy ES modules with shared chunks (`dist/chunk-*.js`): `pinz-list.js` (All notes, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page), `pinz-annotate.js` (Penciled + sync; loaded when annotation mode is on or the page has highlights, and `CSS.highlights` exists; D13) and `pinz-markers.js` (element outlines and pins; loaded when the page has an element note). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
-| D3 | Pin `penciled` to **exactly 0.5.3** (MIT, verified 2026-12-06). Bundle it with its dependency `@floating-ui/dom`. Keep both license texts in `dist/licenses/` and the legal comments in the bundle. | Handoff: pin the verified version, keep the notice, serve it from our own host. | — |
+| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, launcher and badge, feedback, notes, the label of the list tab) plus three lazy ES modules with shared chunks (`chunk-*.js`): `pinz-list.js` (All notes, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page), `pinz-annotate.js` (Penciled + sync; loaded when annotation mode is on or the page has highlights, and `CSS.highlights` exists; D13) and `pinz-markers.js` (element outlines and pins; loaded when the page has an element note). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
+| D3 | Pin `penciled` to **exactly 0.5.3** (MIT, verified 2026-12-06). Bundle it with its dependency `@floating-ui/dom`. Keep both license texts in `licenses/` of the build and the legal comments in the bundle. | Handoff: pin the verified version, keep the notice, serve it from our own host. | — |
 | D4 | Local storage is **IndexedDB**, database `pinz`, with one record per item. No localStorage for data. localStorage holds only the form draft and UI state. | Per-record writes. Two tabs cannot overwrite each other's items. The cross-page list reads closed pages. | A localStorage blob: last-writer-wins across tabs. |
 | D5 | Pinz UI renders in a **Shadow DOM** host. The Penciled toolbar stays in `document.body` (its default) with `styles.css` loaded on the page. | Isolates Pinz from site CSS. Penciled needs its CSS on the page in any case, because the page paints the highlights. | Penciled in the shadow root: its CSS must load twice. |
 | D6 | Own CSS-selector generator and own picker. No `@medv/finder`, no `pick-dom-element`. | The rules for a match (section 5) are specific. A generic selector is only one part of the evidence. Less dependency debt. | — |
@@ -24,10 +24,12 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 
 ```
 package.json            # devDependencies only: esbuild, penciled@0.5.3 (exact), @playwright/test
-scripts/build.mjs       # esbuild: dist/pinz.js, dist/pinz-list.js, dist/pinz-annotate.js, dist/pinz-markers.js, dist/chunk-*.js, dist/penciled.css, dist/licenses/
-scripts/serve.mjs       # npm start: Node static server (port 8787): demo/ and /pinz/* from dist/
+scripts/build.mjs       # esbuild [outDir, default build]: pinz.js, pinz-list.js, pinz-annotate.js, pinz-markers.js, chunk-*.js, penciled.css, licenses/
+scripts/release.mjs     # npm run release -- x.y.z: checks, tests, version, dist/, commit, local tag
+scripts/serve.mjs       # npm start: Node static server (port 8787): demo/ and /pinz/* from build/ (sends CORS *)
 src/                    # widget source (ES modules)
-dist/                   # build output (gitignored)
+build/                  # dev build output (gitignored): npm start and the e2e tests
+dist/                   # release output, tracked in git (jsDelivr serves from the tag); only the release script writes it
 receiver/               # PHP receiver + inbox (parked, D1)
   public/               # files served under /pinz/ (api/, inbox/)
   lib/                  # PHP code outside the web root
@@ -58,6 +60,7 @@ docs/
 | `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses the email handoff. |
 | `data-email` | no | Recipient for the `mailto:` handoff (**Send feedback**, **Email** in the list, per-item **Email**). Without it, the email has no recipient. The **Send feedback** tab is shown in both cases. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
+| `data-credit` | no | `false` hides the small "Pinz" link in the panel footer. Default: shown. |
 | `data-annotate` | no | `true` (default) allows text highlights (annotation mode, D13). `false` disables them. The page can also opt out with `data-pinz-annotate="false"` on the root. |
 | `data-markers` | no | `true` (default) marks each element note that resolves: a dashed outline (attribute `data-pinz-marked` on the element) and a pin button in the Pinz layer. `false` turns the markers off. |
 | `data-query-keys` | no | Comma list of query parameters that identify content (example `dataset`). All other parameters are dropped from the page key and the clean URL. |

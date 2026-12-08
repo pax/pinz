@@ -17,6 +17,18 @@
 
 ## Build
 
+### 2026-12-09 — Licence, versions and CDN delivery (Sonnet)
+
+**Done:** Apache-2.0 `LICENSE` (copied from `~/devbox/pixeldust/node_modules/chromium-bidi/LICENSE`, 11,357 bytes, the canonical text: 9 numbered sections, "END OF TERMS AND CONDITIONS" and the appendix). `NOTICE` and `package.json` author hold the placeholder `<HOLDER>`: the owner gives the name. The version comes from `package.json` through an esbuild `define` (`__PINZ_VERSION__`). The banner `/*! Pinz vX.Y.Z | Apache-2.0 | ... */` is in all 9 built `.js` files and survives minification. `legalComments: 'linked'` behaves as before: no legal comment in the bundled code, so no `.LEGAL.txt` file; the texts are in `licenses/`. Credit link in the panel footer (`data-credit="false"` or `PinzConfig.credit = false` hides it): 3 unit asserts, 1 e2e test. `scripts/release.mjs` (`npm run release -- x.y.z`). `CHANGELOG.md`. README sections for CDN, self-host, versions, licence and the warning about `data-site` and `data-root`. CDN test `tests/e2e/check7-cdn.spec.js`: the page on port 8741 loads `pinz.js` from port 8742; the list tab and annotation mode load `pinz-list.js`, `pinz-annotate.js`, the chunks and `penciled.css`, all from 8742, no 4xx, no failed request, no console error. It passed on Chromium, WebKit and Firefox at the first run: the existing base URL code (`new URL(file, script.src)`, `import.meta.url`) needed no fix. `serve.mjs` now sends `Access-Control-Allow-Origin: *`.
+
+**Hard:** Nothing failed. The release script was tested only in a throwaway clone (see the report to Opus).
+
+**Decided:**
+- `dist/` is tracked and written only by the release script. Reason: jsDelivr serves only files in git at the tag. Cost: each release adds a large diff, and the chunk hashes change in each build.
+- Dev builds go to `build/` (gitignored), releases to `dist/`. Reason: otherwise each e2e run would dirty the tracked `dist/`. Cost: two output folders; `npm start` and the e2e tests use `build/`.
+- The check for the changelog section runs before any file change, so a stop leaves the tree clean.
+- The second e2e web server (port 8742) reuses the build of the first; the first server runs the build.
+
 ### 2026-12-06 — B1 receiver and inbox
 
 **Done:** `receiver/` with router, lib (core, submit, inbox), public scripts, config example, README, and `receiver/tests/run.php` (38 checks, all pass on PHP 8.5). `scripts/make-password-hash.php`. A `curl` submit plus retry gives 201 then 200 with one inbox row.
