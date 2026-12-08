@@ -15,6 +15,8 @@
 - [ ] Pilot integration on ins.gov2.ro: replace `dev-notes.js` loading in `site-chrome.js` with the Pinz script tag (after v1 passes the checks).
 - [ ] JSON restore has no tombstones: a record deleted after the backup returns on restore (merge by id).
 - [x] B8 — Soft-launch guide, live demo and media (`site/BRIEF.md`, report `site/REPORT.md`). Live at https://pax.github.io/pinz/ on branch `gh-pages` (subtree split of `site/`). To redeploy: commit site/, then `git subtree split --prefix site -b gh-pages` and `git push origin gh-pages` (force-push when the split rewrites the branch).
+- [ ] B9 — Send feedback to a Google Form, `data-gform` (`docs/briefs/B9-google-form-send.md`). No API key; the send is not confirmed (no-cors).
+- [ ] Waits for owner: test Google Form for B9. Three long-answer questions (Message, Page, Details), no sign-in required, no email collection. Paste its pre-filled link with the answers `MESSAGE`, `PAGE`, `DETAILS`.
 
 ## Later
 
@@ -29,6 +31,7 @@
 - [ ] Modular features: one `data-features` list (example `feedback,notes,picker,highlights,list,email,csv,json,w3c,legacy-import,markers`) that turns each feature on or off, with a lazy chunk per heavy feature. Today only `data-annotate`, `data-markers` (B6), `data-email`, `data-endpoint` and `data-read-only` exist. Owner request 2026-12-06.
 - [ ] Presentation site for Pinz, with a customiser wizard (owner idea, 2026-12-07). The wizard sets the options, previews Pinz live on a sample page, and gives the `<script>` tag to copy. Theming: the site gives an external stylesheet (for example `data-css="/pinz-theme.css"`, loaded into the Pinz shadow root), or the visitor pastes CSS in the customiser and sees a live preview. Prerequisite: documented CSS custom properties (colors, radius, font, launcher position) so a theme does not depend on internal class names. Related: modular features (`data-features`).
 - [ ] Hungarian locale `hu` (Zeus report 2026-12-08; owner decision 2026-12-08: after the soft launch). ins.gov2.ro has Hungarian pages, and Pinz falls back to English there. Add the strings to `src/i18n.js`; the session `tempo-ins-dump-9b` has the Hungarian UI wording of ins.gov2.ro. Also the extension and the docs list `data-lang`.
+- [ ] Apps Script web app as a feedback endpoint (after B9): it confirms the send and can email the owner. Needs a `text/plain` body, because Apps Script does not answer a CORS preflight.
 - [ ] Row bookmarks (handoff: TBD) — record ID or unique link first; five-character pair of the first two cells as an experiment with collision tests.
 - [x] B7 — Browser extension scaffold, Chromium MV3 (`docs/briefs/B7-extension-scaffold.md`, report `docs/reports/B7-report.md`). Notes live in the extension storage, not in the page origin.
 - [ ] B7 follow-ups: test the toolbar click, the permission prompt and the content-script registration by hand in Chrome (no automation: the prompt needs a person). Embed `pinz.js` grew to 12,075 B gzip (was 11,871 B): check the 12 kB budget. Turn-off reloads the tab. No toolbar state (badge) shows if a site is on. Firefox and Safari ports.
