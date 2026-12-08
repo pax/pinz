@@ -201,3 +201,12 @@
 - Turn-off unregisters the script and reloads the tab. Alternative: hide the widget. Cost: highlights stay on the page and a later turn-on needs more state.
 - Host permission pattern is `*://<hostname>/*` (no port; Chrome match patterns ignore it). The site key is `location.host` (with port).
 - Hide the per-note "Send" button too, not only the tab: it opens the hidden tab.
+
+### 2026-12-08 — Review of B7 (Opus)
+
+**Done:** Reviewed commits eb17231, 4fca3dc, 979e407 against the brief. Checked that no lazy file (`pinz-list.js`, `pinz-annotate.js`, chunks) has IndexedDB code: only `content.js` (the unused embed store) and `background.js`. So every write goes through the message store. Fixed the toolbar click: `chrome.permissions.request` now runs before the first `await`, because Chrome accepts it only during the user gesture.
+
+**Decided:**
+- The embed grows by 204 B gzip (12,075 B). Accepted: no size budget exists, and the store seam pays for B7 and the planned shared store.
+- `web_accessible_resources` matches all sites, so a site can detect that Pinz is installed. Accepted for a preview; recheck before a store listing.
+- Still needs one hand test in real Chrome: toolbar click, permission prompt, Pinz on the next page load, second click turns it off.

@@ -16,12 +16,15 @@ chrome.action.onClicked.addListener(async (tab) => {
   if (!/^https?:$/.test(u.protocol)) return;
   const id = 'pinz-' + u.hostname;
   const pattern = `*://${u.hostname}/*`;
+  // Call request() before any await: Chrome accepts it only during the user gesture of the click.
+  // When the permission is already granted, it resolves true without a prompt.
+  const granted = chrome.permissions.request({ origins: [pattern] });
   if ((await chrome.scripting.getRegisteredContentScripts({ ids: [id] })).length) {
     await chrome.scripting.unregisterContentScripts({ ids: [id] });
     chrome.tabs.reload(tab.id);
     return;
   }
-  if (!(await chrome.permissions.request({ origins: [pattern] }))) return;
+  if (!(await granted)) return;
   await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['content.js'], runAt: 'document_idle', persistAcrossSessions: true }]);
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
 });
