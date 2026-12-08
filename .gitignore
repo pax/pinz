@@ -22,4 +22,5 @@ node_modules/
 /receiver/config.php
 /receiver/data/
 /build/
+/build-ext/
 /test-results/

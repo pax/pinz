@@ -13,7 +13,7 @@ test('extension: page note survives a reload; the page origin has no pinz databa
   test.skip(browserName !== 'chromium', 'extension test: Chromium only');
   const root = resolve(import.meta.dirname, '../..');
   execFileSync('node', ['scripts/build-ext.mjs', '--test'], { cwd: root, stdio: 'ignore' });
-  const ext = join(root, 'build/extension-test');
+  const ext = join(root, 'build-ext/extension-test');
   const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'pinz-ext-')), {
     channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });

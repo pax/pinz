@@ -121,9 +121,9 @@ The visitor shares notes in three ways: **Download CSV**, **Email** (a `mailto:`
 
 The extension runs Pinz on any site (Chromium: Chrome, Edge, Brave). Notes live in the extension, not in the page. It is a preview: no store listing.
 
-1. Run `npm run build:ext`. The build writes the unpacked extension to `build/extension/`.
+1. Run `npm run build:ext`. The build writes the unpacked extension to `build-ext/extension/`.
 2. Open `chrome://extensions`. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose `build/extension/`.
+3. Click **Load unpacked** and choose `build-ext/extension/`.
 4. Open a web page. Click the Pinz button in the toolbar. Chrome asks for access to that site. Allow it.
 5. Pinz now loads on each page of that site. Click the button again to turn Pinz off for the site.
 
