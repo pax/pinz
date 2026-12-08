@@ -2,9 +2,17 @@
   "name": "pinz",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
+  "author": "<HOLDER>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pax/pinz.git"
+  },
+  "homepage": "https://github.com/pax/pinz",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "release": "node scripts/release.mjs",
     "start": "npm run build --silent && node scripts/serve.mjs",
     "test": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test -c tests/e2e"

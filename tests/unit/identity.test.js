@@ -56,4 +56,7 @@ test('config: attributes win over PinzConfig', () => {
   assert.equal(c.email, 'e@x.org');
   assert.equal(typeof c.routeKey, 'function');
   assert.equal(readConfig(null, {}).annotate, true);
+  assert.equal(readConfig(null, {}).credit, true);
+  assert.equal(readConfig({ dataset: { credit: 'false' } }, {}).credit, false);
+  assert.equal(readConfig(null, { PinzConfig: { credit: false } }).credit, false);
 });

@@ -139,6 +139,19 @@ test('tabs fit on one row; no reply-email field without an endpoint', async ({ p
   await expect(page.getByLabel(/Your email/)).toHaveCount(0);
 });
 
+test('panel footer has the Pinz credit link; PinzConfig.credit=false hides it', async ({ page }) => {
+  await go(page, '/about.html');
+  await openPanel(page);
+  const link = page.locator('.credit a');
+  await expect(link).toHaveAttribute('href', 'https://github.com/pax/pinz');
+  await expect(link).toHaveAttribute('rel', 'noopener');
+  const off = await page.context().newPage();
+  await off.addInitScript(() => { window.PinzConfig = { credit: false }; });
+  await go(off, '/about.html');
+  await openPanel(off);
+  await expect(off.locator('.credit')).toHaveCount(0);
+});
+
 test('marker pin follows the table shuffle', async ({ page }) => {
   await go(page, '/dataset.html?dataset=POP105A');
   const link = page.getByRole('link', { name: 'Open Cluj county' });

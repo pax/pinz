@@ -26,7 +26,8 @@ export function mount(opts = {}) {
   tabBar = h('div', { class: 'tabs', role: 'tablist' });
   body = h('div', { role: 'tabpanel' });
   panel = h('div', { class: 'panel', role: 'dialog', 'aria-labelledby': 'pz-title', tabindex: '-1', hidden: true },
-    h('div', { class: 'head' }, titleEl, modeBox, h('button', { type: 'button', onclick: close, 'aria-label': t('close') }, '×')), tabBar, body);
+    h('div', { class: 'head' }, titleEl, modeBox, h('button', { type: 'button', onclick: close, 'aria-label': t('close') }, '×')), tabBar, body,
+    opts.credit === false ? null : h('p', { class: 'credit' }, h('a', { href: 'https://github.com/pax/pinz', target: '_blank', rel: 'noopener' }, 'Pinz')));
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   badge = h('span', { class: 'badge', 'aria-hidden': 'true', hidden: true });
   launcher = h('button', { type: 'button', class: 'launcher', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': t('launcher'), title: t('launcher'),

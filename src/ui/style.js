@@ -16,6 +16,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus
 .mk{position:fixed;inset:0;z-index:2147483645;pointer-events:none}
 .mk button{position:fixed;pointer-events:auto;width:24px;height:24px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e8590c;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006}
 .panel{position:fixed;right:16px;bottom:72px;z-index:2147483647;width:380px;max-width:calc(100vw - 32px);max-height:min(640px,calc(100vh - 96px));overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 30px #0005;padding:12px}
+.credit{margin:8px 0 0;text-align:right;font-size:11px}.credit a{color:var(--mut)}
 .panel[hidden],.launcher[hidden]{display:none}
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .head h2{margin:0;font-size:16px}

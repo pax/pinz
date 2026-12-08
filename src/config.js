@@ -16,6 +16,7 @@ export function readConfig(script, win = globalThis) {
     lang: pick('lang') || '',
     version: pick('version') || '',
     colors: list(pick('colors')),
+    credit: String(pick('credit')) !== 'false',
     readOnly: String(pick('readOnly')) === 'true',
     pageKey: typeof pc.pageKey === 'function' ? pc.pageKey : null,
     routeKey: typeof pc.routeKey === 'function' ? pc.routeKey : null,
