@@ -1,3 +1,4 @@
+import { parseGformLink } from './gform.js';
 // Read the script attributes and window.PinzConfig (spec section 3). Attributes win over PinzConfig.
 const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
 
@@ -8,6 +9,7 @@ export function readConfig(script, win = globalThis) {
   return {
     site: pick('site') || '',
     endpoint: pick('endpoint') || '',
+    gform: pick('gform') ? parseGformLink(pick('gform')) : null, // parsed link, or null (invalid link: email fallback)
     email: pick('email') || '',
     root: pick('root') || '',
     annotate: String(pick('annotate')) !== 'false',

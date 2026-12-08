@@ -4,9 +4,10 @@ import { t } from '../i18n.js';
 import { ctx } from '../context.js';
 import { store } from '../store.js';
 import * as shell from './shell.js';
+import { gformBody } from '../gform.js';
 import { mailBlock, mailSubject, mailtoUrl, openMail, siteLabel } from '../mail.js';
 
-const fb = { scope: 'site', message: '', email: '', quote: '', element: null, url: true, id: null, itemId: null, status: 'idle', error: '', receipt: null, last: '', hp: '' };
+const fb = { scope: 'site', message: '', email: '', quote: '', element: null, url: true, id: null, itemId: null, status: 'idle', error: '', receipt: null, last: '', hp: '', mailFallback: false };
 const DRAFT = ['scope', 'message', 'email', 'quote', 'element', 'url', 'id', 'itemId'];
 const dkey = () => 'pinz.draft.' + ctx.cfg.site;
 
@@ -63,8 +64,22 @@ async function send(draw) {
   fb.last = sig;
   fb.status = 'sending';
   fb.error = '';
+  fb.mailFallback = false;
   saveDraft();
   draw();
+  if (!ctx.cfg.endpoint) { // Google Form (D14): the answer is opaque, so a resolved fetch counts as sent
+    if (!fb.hp) {
+      try { await fetch(ctx.cfg.gform.action, { method: 'POST', mode: 'no-cors', body: gformBody(ctx.cfg.gform, { ...p, submission_id: fb.id }, window.Pinz?.version) }); }
+      catch { fb.error = t('errSend'); fb.mailFallback = true; fb.status = 'idle'; return draw(); }
+    }
+    const rec = { submissionId: fb.id, receiptId: null, at: new Date().toISOString() };
+    fb.receipt = rec;
+    if (fb.itemId) store.getItem(fb.itemId).then((it) => it && store.putItem({ ...it, sent: [...(it.sent || []), rec] })).catch(() => {});
+    Object.assign(fb, { message: '', quote: '', element: null, id: null, itemId: null, last: '' });
+    saveDraft();
+    fb.status = 'idle';
+    return draw();
+  }
   try {
     const r = await fetch(ctx.cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ submission_id: fb.id, ...p }) });
     const data = await r.json().catch(() => ({}));
@@ -85,7 +100,7 @@ export function render(el) {
   const draw = () => { if (el.isConnected) render(el); };
   el.replaceChildren();
   if (fb.receipt) {
-    el.append(h('div', { role: 'status' }, h('p', {}, t('receipt')), fb.receipt.receiptId != null && h('p', { class: 'mut' }, t('receiptRef', { id: fb.receipt.receiptId }))),
+    el.append(h('div', { role: 'status' }, h('p', {}, t(ctx.cfg.endpoint || !ctx.cfg.gform ? 'receipt' : 'receiptSent')), fb.receipt.receiptId != null && h('p', { class: 'mut' }, t('receiptRef', { id: fb.receipt.receiptId }))),
       h('button', { type: 'button', onclick: () => { fb.receipt = null; draw(); } }, t('again')));
     return;
   }
@@ -107,21 +122,23 @@ export function render(el) {
   const mail = h('input', { id: 'pz-email', type: 'email', autocomplete: 'email', value: fb.email, oninput: (e) => { fb.email = e.target.value; saveDraft(); } });
   const hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', oninput: (e) => { fb.hp = e.target.value; } });
   const useApi = !!ctx.cfg.endpoint;
-  const go = h('button', { type: 'submit', class: 'pri', disabled: fb.status === 'sending' }, fb.status === 'sending' ? t('sending') : useApi ? t('send') : t('mailto'));
+  const useForm = !useApi && !!ctx.cfg.gform;
+  const mailOut = () => openMail(mailtoUrl(ctx.cfg.email, mailSubject(siteLabel(), 1, t), mailText()));
+  const go = h('button', { type: 'submit', class: 'pri', disabled: fb.status === 'sending' }, fb.status === 'sending' ? t('sending') : useApi || useForm ? t('send') : t('mailto'));
   const form = h('form', { novalidate: true, onsubmit: (e) => {
     e.preventDefault();
-    if (useApi) return send(draw);
+    if (useApi || useForm) return send(draw);
     if (!fb.message.trim()) { fb.error = t('errEmpty'); return draw(); }
-    openMail(mailtoUrl(ctx.cfg.email, mailSubject(siteLabel(), 1, t), mailText()));
+    mailOut();
   } },
     h('fieldset', {}, h('legend', {}, t('scope')), radio('site', t('scopeSite')), radio('page', t('scopePage'))),
     sum,
     h('label', { for: 'pz-msg' }, t('message')), msg,
-    useApi && [h('label', { for: 'pz-email' }, t('email')), mail],
+    (useApi || useForm) && [h('label', { for: 'pz-email' }, t('email')), mail],
     h('div', { class: 'hp' }, hp),
-    !useApi && h('p', { class: 'mut' }, t('mailtoHint')),
+    !useApi && h('p', { class: 'mut' }, t(useForm ? 'gformHint' : 'mailtoHint')),
     fb.error && h('p', { class: 'err', role: 'alert' }, fb.error),
-    h('div', { class: 'row' }, go));
+    h('div', { class: 'row' }, go, useForm && fb.mailFallback && fb.error && h('button', { type: 'button', onclick: mailOut }, t('mailto'))));
   drawSum();
   el.append(form);
   if (fb.error) go.focus({ preventScroll: true });
