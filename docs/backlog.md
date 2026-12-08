@@ -14,6 +14,7 @@
 - [ ] First instance on civtech.gov2.ro: recipe `docs/recipes/civtech.gov2.ro.md`; the civtech session does the install (entry in its `docs/BACKLOG.md`, 2026-12-07). Civtech wants only page notes, element notes and highlights, so `data-features` (below) would let it hide the Feedback and All notes tabs.
 - [ ] Pilot integration on ins.gov2.ro: replace `dev-notes.js` loading in `site-chrome.js` with the Pinz script tag (after v1 passes the checks).
 - [ ] JSON restore has no tombstones: a record deleted after the backup returns on restore (merge by id).
+- [x] B8 — Soft-launch guide, live demo and media (`site/BRIEF.md`, report `site/REPORT.md`). Live at https://pax.github.io/pinz/ on branch `gh-pages` (subtree split of `site/`). To redeploy: commit site/, then `git subtree split --prefix site -b gh-pages` and `git push origin gh-pages` (force-push when the split rewrites the branch).
 
 ## Later
 

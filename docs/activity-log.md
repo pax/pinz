@@ -210,3 +210,11 @@
 - The embed grows by 204 B gzip (12,075 B). Accepted: no size budget exists, and the store seam pays for B7 and the planned shared store.
 - `web_accessible_resources` matches all sites, so a site can detect that Pinz is installed. Accepted for a preview; recheck before a store listing.
 - Still needs one hand test in real Chrome: toolbar click, permission prompt, Pinz on the next page load, second click turns it off.
+
+### 2026-12-08 — B8 soft-launch guide and live demo (pinz-docs-demo session)
+
+**Done:** English guide, demo pages and media in `site/` (commit 0a7d522). Published at https://pax.github.io/pinz/ from branch `gh-pages` (subtree split of `site/`; owner's yes in the pinz-docs-demo session). The demo pages load Pinz v0.1.0 from jsDelivr with `data-site="pinz-demo"` and `data-email="cancelarie@gov2.ro"` (owner decision). Live check: `Pinz.version` is `0.1.0`, a page note survives a reload, no console error. Sizes: 7 PNGs of 20–95 kB, `tour.mp4` 229 kB (26 s), `tour.gif` 1.83 MB, all of `site/` 3.0 MB.
+
+**Hard:** The guide tells testers to build the extension from `main`, but `origin/main` lacked B7 at publish time.
+
+**Decided:** Real Playwright captures with a grey host page and callouts, not drawn wireframes. Reason: `node site/tools/capture.mjs` and `record.mjs` regenerate them after a UI change. Cost of the alternative: wireframes drift from the UI with no way to detect it.
