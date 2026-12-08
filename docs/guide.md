@@ -25,7 +25,7 @@ Open the demo. Follow the steps. The numbers in the images match the numbers in 
 
 ### 1. Launcher and badge
 
-The round pin button is the launcher. ① The badge counts the open notes of the page. The first click also turns on **Highlight text**. The switch is in the panel header. It stays on for the browser tab. The panel opens on **This page**. The tabs are **This page**, **All notes** and **Feedback**.
+The round pin button is the launcher. ① The badge counts the open notes of the page. The first click also turns on **Highlight text**. The switch is in the panel header. It stays on for the browser tab. The panel opens on **This page**. The tabs are **This page**, **All notes** and **Feedback**. The **Pinz** link in the panel footer opens a short guide for visitors.
 
 ![A demo page in grey with the blue round launcher at the bottom right. A badge on the launcher shows 2 open notes.](../site/img/01-launcher.png)
 
@@ -63,16 +63,19 @@ Open **Send / Save** at the end of the tab. It has three rows. ① **Send** has 
 
 The **Feedback** tab is a short form for the site owner. ① It opens your email app with the text filled in. There is no server. Pinz sends nothing. On the demo and on the live guide, the email goes to `cancelarie@gov2.ro`.
 
-> **Experimental in v0.2.0:** `data-gform` sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not checked against a real Google Form yet. The demo does not use it. See the [README](../README.md#send-feedback-to-a-google-form).
+> **Experimental:** `data-gform` sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not checked against a real Google Form yet. The demo does not use it. See the [README](../README.md#send-feedback-to-a-google-form).
 
 ![The Feedback tab with a typed message and the Open email button.](../site/img/07-feedback.png)
 
 ## Install on your site
 
-Add one script tag. Use an exact version, never `@latest` and never a range. One bad release would then break all sites at once.
+Add one script tag. Load Pinz from jsDelivr, in one of two forms:
+
+- **Exact version** (`@v1.0.0`): the site changes only when you change the URL. Use it for your site, and when you want SRI.
+- **Major version** (`@1`): the site gets each 1.x release without a change. The sites of the Pinz owner and the demo use it.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v1.0.0/dist/pinz.js" defer
   data-site="my-site"
   data-email="feedback@example.org"
   data-root="#main"
@@ -80,11 +83,13 @@ Add one script tag. Use an exact version, never `@latest` and never a range. One
   data-version="2026-12-06"></script>
 ```
 
-To update a site, change the version in the URL.
+Never use `@latest`: it would also take the next major version, which can break the site.
+
+The promise of 1.x: a 1.x release keeps the stored data and its keys, every `data-*` attribute with its meaning, and the `window.Pinz` functions. A change that breaks one of these is version 2.0.0. UI changes, new options and fixes come in 1.x. With `@1`, a browser can keep its old copy of `pinz.js` for up to 7 days.
 
 **Self-host:** copy all files of `dist/` to one folder of your site, for example `/pinz/`. Use `src="/pinz/pinz.js"`. The folder `dist/licenses/` holds the Pinz `LICENSE` and `NOTICE` and the licences of the bundled libraries. Copy it too. Pinz loads its other files from the folder of `pinz.js`.
 
-**Optional SRI:** add `integrity` and `crossorigin="anonymous"` to the tag. SRI covers only `pinz.js`, not the lazy files. Only the exact version pins those.
+**Optional SRI:** add `integrity` and `crossorigin="anonymous"` to the tag. SRI works only with an exact version, because the hash matches one file. It covers only `pinz.js`, not the lazy files. Only the exact version pins those.
 
 > [!WARNING]
 > **Do not change `data-site` or `data-root` after launch.** Both are part of the key of each stored note: `pinz:{site}:{pageKey}:{rootId}`. A change orphans the notes of all visitors. The notes stay in the browser, but Pinz no longer finds them. Choose both values before the first visitor uses Pinz.

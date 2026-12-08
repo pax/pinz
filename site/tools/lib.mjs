@@ -29,12 +29,13 @@ export async function serve() {
 }
 
 // One version constant: the Pinz release that the demo, the guide and the media show.
-export const VERSION = 'v0.2.0';
+export const VERSION = '1';
 export const CDN_BASE = `https://cdn.jsdelivr.net/gh/pax/pinz@${VERSION}/dist/`;
 
 // Serve the CDN URL of VERSION from the local dist/ (offline, same bytes as the tag once dist/ is that release).
 export async function routeCdn(context) {
-  await context.route(CDN_BASE + '**', async (route) => {
+  // @1 pinz.js loads its lazy files from the exact tag (@vX.Y.Z), so route every version.
+  await context.route(/^https:\/\/cdn\.jsdelivr\.net\/gh\/pax\/pinz@[^/]+\/dist\//, async (route) => {
     const rel = new URL(route.request().url()).pathname.split('/dist/')[1];
     try {
       const body = await fs.readFile(path.join(DIST, rel));
