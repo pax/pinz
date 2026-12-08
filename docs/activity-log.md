@@ -277,3 +277,7 @@
 ### 2026-12-09 — v1.0.0 live; `@1` checked
 
 **Done:** `npm run release -- 1.0.0`: 41 unit and 94 e2e tests pass. Commit `release: v1.0.0`, tag `v1.0.0`, both pushed (owner's yes). Purge of `@1/dist/pinz.js`: status `finished`. `@1/dist/pinz.js`: HTTP/2 200, `x-jsd-version: 1.0.0`, CORS `*`, body identical to `dist/pinz.js`. In Chromium, a page with `@1` gets `Pinz.version` 1.0.0, and `pinz-list.js`, `pinz-annotate.js`, four chunks and `penciled.css` load from `@v1.0.0` (all 200, no page error).
+
+### 2026-12-09 — Release v1.0.1 (badge position)
+
+**Done:** `npm run release -- 1.0.1`: 41 unit and 94 e2e tests pass. `main` and tag `v1.0.1` pushed (owner's yes). Purge of `@1`: `finished`. `@1/dist/pinz.js` gives `x-jsd-version: 1.0.1`, body identical to `dist/pinz.js`. First patch release through `@1`: no site changed anything.
