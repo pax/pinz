@@ -1,6 +1,8 @@
 # Pinz
 
-**Guide and live demo:** https://pax.github.io/pinz/ (screenshots, a tour, install steps).
+**Guide and live demo:** https://pax.github.io/pinz/ (screenshots, a tour, install steps). The same guide in Markdown: [`docs/guide.md`](docs/guide.md).
+
+![Pinz tour: open the launcher, highlight text, add a note, note an element, search All notes](site/media/tour.gif)
 
 Pinz is a self-hosted JavaScript widget for sites that want general feedback and page annotations.
 A visitor can send feedback to the site owner without an account. The same visitor can keep highlights and notes in the browser. The two actions are separate.
