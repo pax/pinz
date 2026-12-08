@@ -135,6 +135,10 @@ test('tabs fit on one row; no reply-email field without an endpoint', async ({ p
   const ys = await page.locator('[role=tab]').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().top)));
   expect(ys).toHaveLength(3);
   expect(new Set(ys).size).toBe(1);
+  // order: This page (default), All notes, Feedback (last: sending is one more way out)
+  expect(await page.locator('[role=tab]').allTextContents()).toEqual(['This page', 'All notes', 'Feedback']);
+  await expect(page.locator('[role=tab][aria-selected=true]')).toHaveText('This page');
+  await openPanel(page, 'Feedback');
   await expect(page.getByLabel('Message')).toBeVisible();
   await expect(page.getByLabel(/Your email/)).toHaveCount(0);
 });

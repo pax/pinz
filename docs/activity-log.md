@@ -229,3 +229,13 @@
 **Hard:** The guide tells testers to build the extension from `main`, but `origin/main` lacked B7 at publish time.
 
 **Decided:** Real Playwright captures with a grey host page and callouts, not drawn wireframes. Reason: `node site/tools/capture.mjs` and `record.mjs` regenerate them after a UI change. Cost of the alternative: wireframes drift from the UI with no way to detect it.
+
+### 2026-12-08 — Minimal panel; Send / Save; Feedback tab last (Opus)
+
+**Done:** Owner request with a screenshot of the panel. Buttons are text links (`<button>` elements kept, styled as links; focus outline 2 px; target height 24 px). Tabs are underlined text. Panel, inputs, summary box and picker bar have 3 px corners and a shadow of `0 1px 4px #0002` (was 12 px and `0 8px 30px #0005`). Notes in the list are separated by a rule, not boxed. Tab order: **This page** (default), **All notes**, **Feedback**. "Export and import" → **Send / Save** with rows Send / Save / Load. Two e2e tests updated for the new order and labels. 39 unit and 94 e2e tests pass (2 skipped). `build/pinz.js` 13,166 B gzip (+91 B).
+
+**Hard:** Nothing.
+
+**Decided:**
+- The owner said "sending an email should be another form of export". Read as: email is not the first thing the panel shows. Feedback moves to the last tab, and the email of the list sits under **Send**. Not done: removing the Feedback tab. General site feedback has no other place. Cost of removal: a visitor must write a note first to send anything.
+- The launcher stays a filled round button: it is the only Pinz element on the page before the first click, so it must stay easy to see.

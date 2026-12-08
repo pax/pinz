@@ -18,7 +18,6 @@ function init() {
   setLang(ctx.cfg.lang);
   recompute();
   feedback.loadDraft();
-  shell.addTab(feedback.tab);
   shell.addTab(notes.tab);
   // The list loads on first use (pinz-list.js, spec D2): it works on every page, with or without highlights.
   const base = ctx.cfg.base || (script && script.src);
@@ -29,6 +28,8 @@ function init() {
   if (hasSrc) {
     shell.addTab({ id: 'annotations', label: () => t('tabList'), render: (el) => loadList().then((r) => r(el)).catch((e) => { listP = null; console.debug('Pinz: list not loaded', e); el.replaceChildren(h('p', { class: 'err', role: 'alert' }, t('errLoad'))); }) });
   }
+
+  shell.addTab(feedback.tab); // last: sending to the site owner is one more way out, not the main task
 
   // Navigation (D8). Event 'pinz:navigate' fires when the page key or the root changes.
   const check = (force) => {

@@ -8,7 +8,8 @@ import { newTextItem, makeBackup, parseBackup, mergeBackup, legacyItems, entries
 
 const CSS = `
 input[type=search]{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);margin:6px 0}
-[aria-pressed=true]{background:var(--soft);font-weight:600;border-color:var(--ac)}
+[aria-pressed=true]{color:var(--fg);font-weight:600;text-decoration:none}
+.grp{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;margin:6px 0}.grp>.mut{margin:0}.links{display:flex;flex-wrap:wrap;gap:0 14px}
 .q{margin:6px 0;padding:2px 8px;border-left:3px solid var(--bd);color:var(--mut);white-space:pre-wrap;word-break:break-word}
 .acts a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--bd);border-radius:8px;color:inherit;text-decoration:none}
 .meta a{color:var(--ac)}
@@ -225,14 +226,16 @@ function tools() {
     if (m.cut) download(csvName, entriesToCsv(shown), 'text/csv;charset=utf-8'); // the mail text holds only whole items; the file holds all
     openMail(m.url);
   };
+  const grp = (label, ...links) => h('div', { class: 'grp' }, h('span', { class: 'mut' }, label + ':'), h('div', { class: 'links' }, ...links));
   return h('details', {}, h('summary', {}, t('tools')), h('p', { class: 'mut' }, t('toolsHint')),
-    h('div', { class: 'row' },
+    grp(t('grpSend'), btn(t('emailList'), csvOrMd(emailList))),
+    grp(t('grpSave'),
       btn(t('expCsv'), csvOrMd((s) => download(csvName, entriesToCsv(s), 'text/csv;charset=utf-8'))),
-      btn(t('emailList'), csvOrMd(emailList)),
       btn(t('backup'), async () => { const { items, hls } = await siteData(); download(`pinz-${site}-backup-${now().slice(0, 10)}.json`, JSON.stringify(makeBackup(site, items, hls), null, 2), 'application/json'); }),
-      file('backup', t('restore'), '.json,application/json', restore),
       btn(t('copyMd'), csvOrMd((s) => copy(toMarkdown(s)))),
-      btn(t('expW3c'), exportW3C),
+      btn(t('expW3c'), exportW3C)),
+    grp(t('grpLoad'),
+      file('backup', t('restore'), '.json,application/json', restore),
       file('w3c', t('impW3c'), '.json,application/json', importW3C),
       file('legacy', t('impLegacy'), '.csv,text/csv', importLegacy)));
 }

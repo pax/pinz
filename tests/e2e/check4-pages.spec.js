@@ -72,10 +72,12 @@ test('Email action: uses scope and search; recipient from data-email; long list 
   await captureMail(page);
   await seed(page);
   await openPanel(page, 'All notes');
-  await page.locator('summary', { hasText: 'Export and import' }).click();
+  await page.locator('summary', { hasText: 'Send / Save' }).click();
   // the menu order
-  expect(await page.locator('details .row > button').allTextContents()).toEqual(
-    ['Download CSV', 'Email', 'JSON backup (to restore later)', 'Restore backup', 'Copy Markdown', 'Export highlights (W3C)', 'Import highlights (W3C)', 'Import old dev notes (CSV)']);
+  expect(await page.locator('details .grp').evaluateAll((g) => g.map((x) => x.innerText.replace(/\s+/g, ' ').trim()))).toEqual([
+    'Send: Email',
+    'Save: Download CSV JSON backup (to restore later) Copy Markdown Export highlights (W3C)',
+    'Load: Restore backup Import highlights (W3C) Import old dev notes (CSV)']);
   // scope page (about: 2 items)
   await page.getByRole('button', { name: 'Email', exact: true }).click();
   let m = parseMail((await mails(page))[0]);
@@ -100,7 +102,7 @@ test('Email action: uses scope and search; recipient from data-email; long list 
   for (const n of [1, 2, 3]) await addPageNote(page, `long${n} ` + 'word '.repeat(120));
   await openPanel(page, 'All notes');
   await page.getByRole('button', { name: 'Whole site', exact: true }).click();
-  await page.locator('summary', { hasText: 'Export and import' }).click();
+  await page.locator('summary', { hasText: 'Send / Save' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Email', exact: true }).click()]);
   expect(dl.suggestedFilename()).toBe('pinz-demo.csv');
   expect(await fs.readFile(await dl.path(), 'utf8')).toContain('long3');
@@ -115,7 +117,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
   await annotateOn(page);
   await seed(page);
   await openPanel(page, 'All notes');
-  await page.locator('summary', { hasText: 'Export and import' }).click();
+  await page.locator('summary', { hasText: 'Send / Save' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^JSON backup/ }).click()]);
   const path = await dl.path();
   const json = await fs.readFile(path, 'utf8');
@@ -129,7 +131,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
   await annotateOn(p2);
   await go(p2, '/about.html');
   expect(await listCount(p2, 'site')).toBe(0);
-  await p2.locator('summary', { hasText: 'Export and import' }).click();
+  await p2.locator('summary', { hasText: 'Send / Save' }).click();
   await p2.locator('input[data-pinz-file=backup]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(json) });
   await expect(p2.locator('[role=status]')).toContainText('Backup restored');
   await expect(notePanel(p2)).toHaveCount(5);
@@ -145,7 +147,7 @@ test('JSON backup restores in another browser profile; a second restore adds not
   await go(p2, '/about.html');
   await openPanel(p2, 'All notes');
   await p2.getByRole('button', { name: 'Whole site', exact: true }).click();
-  await p2.locator('summary', { hasText: 'Export and import' }).click();
+  await p2.locator('summary', { hasText: 'Send / Save' }).click();
   await p2.locator('input[data-pinz-file=backup]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(json) });
   await expect(p2.locator('[role=status]')).toContainText('Backup restored');
   await expect(notePanel(p2)).toHaveCount(5);
@@ -159,7 +161,7 @@ test('legacy dev-notes CSV: import twice gives no duplicates', async ({ page }) 
   await go(page, '/about.html');
   await openPanel(page, 'All notes');
   await page.getByRole('button', { name: 'Whole site', exact: true }).click();
-  await page.locator('summary', { hasText: 'Export and import' }).click();
+  await page.locator('summary', { hasText: 'Send / Save' }).click();
   const file = { name: 'dev-notes.csv', mimeType: 'text/csv', buffer: Buffer.from(LEGACY) };
   await page.locator('input[data-pinz-file=legacy]').setInputFiles(file);
   await expect(page.locator('[role=status]')).toContainText('Imported 2. Duplicates: 0');
@@ -193,7 +195,7 @@ test('text highlighting disabled (data-annotate="false"): list, notes and backup
   await pickWithMouse(page, page.locator('#main').getByRole('link', { name: 'Home' }));
   await saveNote(page, 'plain-el');
   expect(await listCount(page, 'site')).toBe(3); // highlight from about + two notes here
-  await page.locator('summary', { hasText: 'Export and import' }).click();
+  await page.locator('summary', { hasText: 'Send / Save' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^JSON backup/ }).click()]);
   expect(JSON.parse(await fs.readFile(await dl.path(), 'utf8')).items).toHaveLength(3);
   // jump from the plain page to the element of this page works, and to the highlight on about
