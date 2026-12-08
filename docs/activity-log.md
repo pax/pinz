@@ -273,3 +273,7 @@
 - Version 1.0.0, not `@0`. Under semver, a 0.x minor release may break; a major alias says the promise clearly. Cost of the alternative: the meaning of `@0` would depend on a rule outside semver.
 - Breaking for Pinz = a change of the stored data or its keys, of a `data-*` attribute or its meaning, or of a `window.Pinz` function. UI changes are not breaking.
 - Accepted costs: one bad 1.x release reaches all sites at once (the full test run is the gate; a rollback is a new 1.x release, because jsDelivr takes the highest tag); a browser keeps an old `pinz.js` for up to 7 days; no SRI with `@1`.
+
+### 2026-12-09 — v1.0.0 live; `@1` checked
+
+**Done:** `npm run release -- 1.0.0`: 41 unit and 94 e2e tests pass. Commit `release: v1.0.0`, tag `v1.0.0`, both pushed (owner's yes). Purge of `@1/dist/pinz.js`: status `finished`. `@1/dist/pinz.js`: HTTP/2 200, `x-jsd-version: 1.0.0`, CORS `*`, body identical to `dist/pinz.js`. In Chromium, a page with `@1` gets `Pinz.version` 1.0.0, and `pinz-list.js`, `pinz-annotate.js`, four chunks and `penciled.css` load from `@v1.0.0` (all 200, no page error).
