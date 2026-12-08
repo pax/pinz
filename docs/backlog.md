@@ -26,8 +26,9 @@
 - [ ] Modular features: one `data-features` list (example `feedback,notes,picker,highlights,list,email,csv,json,w3c,legacy-import,markers`) that turns each feature on or off, with a lazy chunk per heavy feature. Today only `data-annotate`, `data-markers` (B6), `data-email`, `data-endpoint` and `data-read-only` exist. Owner request 2026-12-06.
 - [ ] Presentation site for Pinz, with a customiser wizard (owner idea, 2026-12-07). The wizard sets the options, previews Pinz live on a sample page, and gives the `<script>` tag to copy. Theming: the site gives an external stylesheet (for example `data-css="/pinz-theme.css"`, loaded into the Pinz shadow root), or the visitor pastes CSS in the customiser and sees a live preview. Prerequisite: documented CSS custom properties (colors, radius, font, launcher position) so a theme does not depend on internal class names. Related: modular features (`data-features`).
 - [ ] Row bookmarks (handoff: TBD) — record ID or unique link first; five-character pair of the first two cells as an experiment with collision tests.
-- [ ] Pinz browser extension for arbitrary websites.
-- [ ] Bookmarklet.
+- [~] B7 — Browser extension scaffold, Chromium MV3 (`docs/briefs/B7-extension-scaffold.md`). Notes live in the extension storage, not in the page origin.
+- [ ] Bookmarklet. Lower value than the extension (Opus, 2026-12-08): notes go to the page origin, the visitor must click it after each page load, and page CSP blocks it on many sites.
+- [ ] Nice to have: shared store for a family of sites, for example all `*.gov2.ro` subprojects (owner, 2026-12-08). Opt-in `data-hub="https://pinz.gov2.ro/hub.html"`: a hidden iframe keeps the notes in the IndexedDB of the hub origin; Pinz talks to it with `postMessage`. Works because browsers partition iframe storage by top-level site, and all `*.gov2.ro` pages are the same site. Each site keeps its own `data-site`. Costs: one static file to host, `frame-src` in strict CSPs, a one-time move of the local notes. Unverified: Safari ITP behavior; test Chromium, WebKit and Firefox first (`a.localhost` / `b.localhost`). Same store seam as B7 (message store).
 - [ ] Live sharing links for one note (compressed in the URL).
 - [ ] Editing publisher content.
 
