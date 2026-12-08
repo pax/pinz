@@ -2,6 +2,10 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
+## Unreleased
+
+- The **Email** link of each note in **All notes** is a text link like the other actions. The search field has 3 px corners.
+
 ## 0.2.0 — 2026-12-08
 
 No change to stored data: notes from 0.1.0 stay as they are. Update a site by changing `@v0.1.0` to `@v0.2.0`.

@@ -7,11 +7,11 @@ import { buildMail, mailSubject, openMail, siteLabel } from '../mail.js';
 import { newTextItem, makeBackup, parseBackup, mergeBackup, legacyItems, entriesToCsv, toMarkdown, contextText, matches } from './data.js';
 
 const CSS = `
-input[type=search]{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);margin:6px 0}
+input[type=search]{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:3px;background:var(--bg);margin:6px 0}
 [aria-pressed=true]{color:var(--fg);font-weight:600;text-decoration:none}
 .grp{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:baseline;margin:6px 0}.grp>.mut{margin:0}.links{display:flex;flex-wrap:wrap;gap:0 14px}
 .q{margin:6px 0;padding:2px 8px;border-left:3px solid var(--bd);color:var(--mut);white-space:pre-wrap;word-break:break-word}
-.acts a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--bd);border-radius:8px;color:inherit;text-decoration:none}
+.acts a{display:inline-flex;align-items:center;min-height:24px;padding:2px 0;color:var(--ac);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}.acts a:hover{text-decoration-color:currentColor}
 .meta a{color:var(--ac)}
 details{margin:10px 0}summary{cursor:pointer;font-weight:600}
 `;
