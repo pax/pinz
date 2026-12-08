@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinz guide</title>
+<meta name="description" content="Pinz is a small script that lets visitors send feedback and keep private highlights and notes on any web page.">
+<style>
+:root{--bg:#fff;--fg:#1d2125;--mute:#5b636b;--line:#d9dde1;--accent:#1a56db;--warn-bg:#fff4e5;--warn-line:#e8590c;--code-bg:#f3f5f7}
+@media (prefers-color-scheme:dark){:root{--bg:#15181b;--fg:#e6e8ea;--mute:#a0a8b0;--line:#3a4047;--accent:#7aa7ff;--warn-bg:#2d2218;--warn-line:#e8590c;--code-bg:#1f2428}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{padding:1rem 16px 4rem}
+.w{max-width:46rem;margin:0 auto}
+.wide{max-width:64rem;margin:1rem auto}
+h1{font-size:2.2rem;margin:1.5rem 0 .5rem}
+h2{font-size:1.4rem;margin:2.8rem 0 .6rem;padding-top:.6rem;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:2rem 0 .4rem}
+a{color:var(--accent)}
+p,li{margin:.5rem 0}
+code,pre{font:.88rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);border-radius:4px}
+code{padding:.1em .35em}
+pre{padding:.8rem 1rem;overflow-x:auto}
+pre code{padding:0;background:none}
+.btn{display:inline-block;margin:.6rem 0;padding:.6rem 1.1rem;background:var(--accent);color:var(--bg);border-radius:6px;text-decoration:none;font-weight:600}
+.note{font-size:.95rem;color:var(--mute)}
+.warn{background:var(--warn-bg);border-left:4px solid var(--warn-line);padding:.6rem 1rem;margin:1rem 0;border-radius:0 6px 6px 0}
+.tag{font-size:.8rem;border:1px solid var(--warn-line);border-radius:4px;padding:0 .4em;vertical-align:middle}
+video,img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+figure{margin:0}
+ol.steps{list-style:none;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;margin:2.2rem 0}
+ol.steps>li>h3{margin:0 0 .3rem}
+ol.steps>li>h3::before{content:counter(s) ". "}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+td,th{border-bottom:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}
+td:first-child{white-space:nowrap}
+.cn{display:inline-grid;place-items:center;width:1.3em;height:1.3em;border-radius:50%;background:#e8590c;color:#fff;font-size:.8rem;font-weight:700}
+</style>
+</head>
+<body>
+<main id="main">
+<div class="w">
+<h1>Pinz</h1>
+<p>Pinz is a small script for a web site. A visitor can send feedback to the site owner, and can keep private highlights and notes in the browser. It is for site owners who want feedback on pages, and for readers who want to mark up what they read.</p>
+</div>
+<div class="wide">
+<video autoplay muted loop playsinline poster="img/01-launcher.png" width="1280" height="720" aria-label="Short tour: open the launcher, highlight text, add a note, note an element, search All notes">
+<source src="media/tour.mp4" type="video/mp4">
+</video>
+</div>
+<div class="w">
+<p><a class="btn" href="demo/index.html">Try the demo</a></p>
+<p class="note">Notes that you make on the demo stay in this browser only. Nobody else sees them. Clearing the site data deletes them.</p>
+
+<h2 id="try">Try it</h2>
+<p>Open the demo. Follow the steps. The numbers in the images match the numbers in the text.</p>
+</div>
+
+<div class="w"><ol class="steps">
+<li><h3>Launcher and badge</h3>
+<p>The round pin button is the launcher. <span class="cn">1</span> The badge counts the open notes of the page. The first click also turns on <strong>Highlight text</strong>. The switch is in the panel header. It stays on for the browser tab.</p></li>
+</ol></div>
+<div class="wide"><img src="img/01-launcher.png" width="1280" height="800" loading="lazy" alt="A demo page in grey with the blue round launcher at the bottom right. A badge on the launcher shows 2 open notes."></div>
+
+<div class="w"><ol class="steps" start="2">
+<li><h3>Highlight text</h3>
+<p>Select some text. A toolbar opens. <span class="cn">1</span> Click a color to highlight the text. <span class="cn">2</span> Click the note button to add a note.</p></li>
+</ol></div>
+<div class="wide"><img src="img/02-highlight.png" width="1100" height="280" loading="lazy" alt="Selected text on the demo page. Above it a toolbar shows five color dots, a note button and a copy button."></div>
+
+<div class="w"><ol class="steps" start="3">
+<li><h3>A note on a highlight</h3>
+<p>Type the note and save it. Later, click the highlight <span class="cn">1</span> to read its note <span class="cn">2</span>. The note is private. It never leaves your browser unless you send it.</p></li>
+</ol></div>
+<div class="wide"><img src="img/03-highlight-note.png" width="1100" height="330" loading="lazy" alt="A highlighted phrase. A popup above it shows the note text and the color toolbar."></div>
+
+<div class="w"><ol class="steps" start="4">
+<li><h3>This page</h3>
+<p>Open the <strong>This page</strong> tab. Use <strong>Add page note</strong> for a note about the whole page. Use <strong>Pick an element</strong> for a note about one element. Click the element on the page. <span class="cn">1</span> A noted element gets a dashed outline and a pin. <span class="cn">3</span> The pin opens its note. <span class="cn">2</span> The panel lists the notes of the page.</p></li>
+</ol></div>
+<div class="wide"><img src="img/04-this-page.png" width="1280" height="800" loading="lazy" alt="A demo table with a dashed orange outline and a pin on one link. The Pinz panel on the right lists a page note and an element note."></div>
+
+<div class="w"><ol class="steps" start="5">
+<li><h3>All notes</h3>
+<p>The <strong>All notes</strong> tab lists the notes of this page or of the whole site. <span class="cn">1</span> Switch the scope. <span class="cn">2</span> Search the text. <span class="cn">3</span> Jump back to a note, also on another page.</p></li>
+</ol></div>
+<div class="wide"><img src="img/05-all-notes.png" width="920" height="660" loading="lazy" alt="The All notes tab with the Whole site scope and the search word census. Matching notes from two demo pages are listed."></div>
+<div class="w">
+<p>Open <strong>Export and import</strong> to take your notes with you. <span class="cn">1</span> <strong>Download CSV</strong> saves a file. <span class="cn">2</span> <strong>Email</strong> opens your email app with the list. <span class="cn">3</span> <strong>JSON backup</strong> saves all notes of the site. <strong>Restore backup</strong> loads them again. <strong>Copy Markdown</strong> copies the list as Markdown.</p>
+</div>
+<div class="wide"><img src="img/06-exports.png" width="920" height="660" loading="lazy" alt="The export actions at the end of All notes: Download CSV, Email, JSON backup, Restore backup and Copy Markdown."></div>
+
+<div class="w"><ol class="steps" start="6">
+<li><h3>Feedback</h3>
+<p>The <strong>Feedback</strong> tab is a short form for the site owner. <span class="cn">1</span> It opens your email app with the text filled in. There is no server. Pinz sends nothing. On the demo and on this page, the email goes to <code>cancelarie@gov2.ro</code>.</p></li>
+</ol></div>
+<div class="wide"><img src="img/07-feedback.png" width="920" height="410" loading="lazy" alt="The Feedback tab with a typed message and the Open email button."></div>
+
+<div class="w">
+<h2 id="install">Install on your site</h2>
+<p>Add one script tag. Use an exact version, never <code>@latest</code> and never a range. One bad release would then break all sites at once.</p>
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+  data-site="my-site"
+  data-email="feedback@example.org"
+  data-root="#main"
+  data-query-keys="dataset"
+  data-version="2026-12-06"&gt;&lt;/script&gt;</code></pre>
+<p>To update a site, change the version in the URL.</p>
+<p><strong>Self-host:</strong> copy all files of <code>dist/</code> to one folder of your site, for example <code>/pinz/</code>. Use <code>src="/pinz/pinz.js"</code>. Pinz loads its other files from the folder of <code>pinz.js</code>.</p>
+<p><strong>Optional SRI:</strong> add <code>integrity</code> and <code>crossorigin="anonymous"</code> to the tag. SRI covers only <code>pinz.js</code>, not the lazy files. Only the exact version pins those.</p>
+<div class="warn"><strong>Do not change <code>data-site</code> or <code>data-root</code> after launch.</strong> Both are part of the key of each stored note: <code>pinz:{site}:{pageKey}:{rootId}</code>. A change orphans the notes of all visitors. The notes stay in the browser, but Pinz no longer finds them. Choose both values before the first visitor uses Pinz.</div>
+<p><code>data-query-keys="dataset"</code> makes <code>?dataset=POP105A</code> and <code>?dataset=SOM101B</code> two separate pages. Pinz drops all other query parameters.</p>
+<p><code>Pinz.version</code> is the Pinz release. <code>data-version</code> is the content version of your site.</p>
+
+<h2 id="config">Config</h2>
+<p>Set these as <code>data-*</code> attributes on the script tag.</p>
+<table>
+<tr><td><code>data-site</code></td><td>Required. Site key for all local data. Do not change it after launch.</td></tr>
+<tr><td><code>data-email</code></td><td>Recipient of the email from <strong>Feedback</strong> and <strong>Email</strong>.</td></tr>
+<tr><td><code>data-root</code></td><td>CSS selector of the content root for highlights. Default <code>main</code>, else <code>body</code>.</td></tr>
+<tr><td><code>data-query-keys</code></td><td>Query parameters that identify a page. Others are dropped.</td></tr>
+<tr><td><code>data-lang</code></td><td><code>en</code> or <code>ro</code>.</td></tr>
+<tr><td><code>data-annotate</code></td><td><code>false</code> turns text highlights off.</td></tr>
+<tr><td><code>data-markers</code></td><td><code>false</code> turns off the outline and the pin on noted elements.</td></tr>
+<tr><td><code>data-read-only</code></td><td><code>true</code> shows highlights and allows no change.</td></tr>
+<tr><td><code>data-credit</code></td><td><code>false</code> hides the small "Pinz" link in the panel footer.</td></tr>
+</table>
+<p>The full table is in the <a href="https://github.com/pax/pinz#config-reference">README</a>.</p>
+
+<h2 id="ext">Chrome extension <span class="tag">preview</span></h2>
+<p>The extension runs Pinz on any site, in Chrome, Edge or Brave. It is <strong>not in v0.1.0</strong>. Build it from <code>main</code> with <code>npm run build:ext</code>. Its toolbar flow has had no hand test yet.</p>
+<ol>
+<li>Run <code>npm run build:ext</code>. The build writes the unpacked extension to <code>build/extension/</code>.</li>
+<li>Open <code>chrome://extensions</code>. Turn on <strong>Developer mode</strong>.</li>
+<li>Click <strong>Load unpacked</strong> and choose <code>build/extension/</code>.</li>
+<li>Open a web page. Click the Pinz button in the toolbar. Chrome asks for access to that site. Allow it.</li>
+<li>Pinz now loads on each page of that site. Click the button again to turn Pinz off for the site.</li>
+</ol>
+<p>Differences from the embed:</p>
+<ul>
+<li>The site key is the host. The page key keeps all query parameters, except <code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>, <code>mc_eid</code> and <code>ref</code>.</li>
+<li>There is no <strong>Feedback</strong> tab. The extension has no email address.</li>
+<li>Notes do not sync between devices. They do not move between the embed and the extension.</li>
+</ul>
+
+<h2 id="privacy">Privacy</h2>
+<ul>
+<li>Notes stay in the browser of the visitor (IndexedDB), for each origin.</li>
+<li>There is no sync between devices or browsers. There is no sharing between subdomains yet.</li>
+<li>Clearing the site data deletes the notes. Notes made on the demo stay in this browser only. Nobody else sees them.</li>
+<li>Pinz sends nothing. The visitor sends the email from their own app.</li>
+</ul>
+
+<h2 id="limits">Known limits</h2>
+<ul>
+<li>Not tested on a real touch device or in real Safari.</li>
+<li>The dark theme of <strong>All notes</strong> is not checked.</li>
+<li>JSON restore has no tombstones. A note deleted after the backup returns on restore.</li>
+<li>One end-to-end test is flaky.</li>
+</ul>
+
+<h2 id="feedback">Tell us what you found</h2>
+<p>Pinz runs on this page too. Open the launcher and use the <strong>Feedback</strong> tab. It opens your email app with a message addressed to <code>cancelarie@gov2.ro</code>. Or open an issue on <a href="https://github.com/pax/pinz/issues">GitHub</a>.</p>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer data-site="pinz-guide" data-email="cancelarie@gov2.ro" data-root="#main" data-version="guide-1"></script>
+</body>
+</html>
