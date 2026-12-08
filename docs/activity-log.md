@@ -19,7 +19,7 @@
 
 ### 2026-12-09 — Licence, versions and CDN delivery (Sonnet)
 
-**Done:** Apache-2.0 `LICENSE` (copied from `~/devbox/pixeldust/node_modules/chromium-bidi/LICENSE`, 11,357 bytes, the canonical text: 9 numbered sections, "END OF TERMS AND CONDITIONS" and the appendix). `NOTICE` and `package.json` author hold the placeholder `<HOLDER>`: the owner gives the name. The version comes from `package.json` through an esbuild `define` (`__PINZ_VERSION__`). The banner `/*! Pinz vX.Y.Z | Apache-2.0 | ... */` is in all 9 built `.js` files and survives minification. `legalComments: 'linked'` behaves as before: no legal comment in the bundled code, so no `.LEGAL.txt` file; the texts are in `licenses/`. Credit link in the panel footer (`data-credit="false"` or `PinzConfig.credit = false` hides it): 3 unit asserts, 1 e2e test. `scripts/release.mjs` (`npm run release -- x.y.z`). `CHANGELOG.md`. README sections for CDN, self-host, versions, licence and the warning about `data-site` and `data-root`. CDN test `tests/e2e/check7-cdn.spec.js`: the page on port 8741 loads `pinz.js` from port 8742; the list tab and annotation mode load `pinz-list.js`, `pinz-annotate.js`, the chunks and `penciled.css`, all from 8742, no 4xx, no failed request, no console error. It passed on Chromium, WebKit and Firefox at the first run: the existing base URL code (`new URL(file, script.src)`, `import.meta.url`) needed no fix. `serve.mjs` now sends `Access-Control-Allow-Origin: *`.
+**Done:** Apache-2.0 `LICENSE` (copied from `~/devbox/pixeldust/node_modules/chromium-bidi/LICENSE`, 11,357 bytes, the canonical text: 9 numbered sections, "END OF TERMS AND CONDITIONS" and the appendix). `NOTICE` and `package.json` author held the placeholder `<HOLDER>` at this step; Opus filled in `pax` (owner answer) in 681fe4c, before the release. The version comes from `package.json` through an esbuild `define` (`__PINZ_VERSION__`). The banner `/*! Pinz vX.Y.Z | Apache-2.0 | ... */` is in all 9 built `.js` files and survives minification. `legalComments: 'linked'` behaves as before: no legal comment in the bundled code, so no `.LEGAL.txt` file; the texts are in `licenses/`. Credit link in the panel footer (`data-credit="false"` or `PinzConfig.credit = false` hides it): 3 unit asserts, 1 e2e test. `scripts/release.mjs` (`npm run release -- x.y.z`). `CHANGELOG.md`. README sections for CDN, self-host, versions, licence and the warning about `data-site` and `data-root`. CDN test `tests/e2e/check7-cdn.spec.js`: the page on port 8741 loads `pinz.js` from port 8742; the list tab and annotation mode load `pinz-list.js`, `pinz-annotate.js`, the chunks and `penciled.css`, all from 8742, no 4xx, no failed request, no console error. It passed on Chromium, WebKit and Firefox at the first run: the existing base URL code (`new URL(file, script.src)`, `import.meta.url`) needed no fix. `serve.mjs` now sends `Access-Control-Allow-Origin: *`.
 
 **Hard:** Nothing failed. The release script was tested only in a throwaway clone (see the report to Opus).
 
@@ -173,3 +173,11 @@
 **Decided:**
 - The changelog date is the date of the release run (2026-12-08), not the brief date. The "Unreleased" line is removed before the release commit, because the release commit would freeze it.
 - The jsDelivr check waits for the owner's push of `main` and the tag.
+
+### 2026-12-08 — jsDelivr check for v0.1.0
+
+**Done:** The owner pushed `main` and the tag `v0.1.0`. One request to `https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js` with an `Origin` header gave HTTP/2 200, `content-type: application/javascript; charset=utf-8`, `access-control-allow-origin: *`, `cache-control: public, max-age=31536000, s-maxage=31536000, immutable`. The body is byte-identical to `dist/pinz.js`. `pinz-list.js` (200, `application/javascript`) and `penciled.css` (200, `text/css`) also load.
+
+**Hard:** Nothing.
+
+**Decided:** No change. The CORS header is present, so the lazy `import()` of the other files works from any site origin.

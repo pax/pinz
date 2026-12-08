@@ -9,7 +9,7 @@
 - [x] B5 — v1 without the receiver; email handoff for the list (`docs/briefs/B5-js-only-and-email.md`). Report: `docs/reports/B5-report.md`.
 - [x] B6 — Icon launcher with badge, highlights on demand, element markers (`docs/briefs/B6-launcher-and-markers.md`). Report: `docs/reports/B6-report.md`. 72 e2e tests pass on Chromium, WebKit and Firefox.
 - [x] Licence, versions and CDN delivery (`docs/briefs/2026-12-09-zeus-release-license-cdn.md`): Apache-2.0, banner, `Pinz.version`, credit link, `npm run release`, `CHANGELOG.md`, CDN e2e test, README. The real release (`v0.1.0`) is not made yet.
-- [ ] Waits for owner: push of `main` and tag `v0.1.0` (holder name given 2026-12-08: `pax`). After the push: load the jsDelivr URL once and record status, content type and CORS header in the activity log.
+- [x] Push of `main` and tag `v0.1.0` (owner, 2026-12-08). jsDelivr check done: see the activity log.
 - [ ] Flaky e2e: "marker pin follows the table shuffle" (`tests/e2e/check6-launcher.spec.js:155`) failed on WebKit or Firefox in 2 of 4 full runs (2026-12-09 Sonnet run), passes alone. Likely timing under 4 parallel workers. Not checked against the code before the release work.
 - [ ] First instance on civtech.gov2.ro: recipe `docs/recipes/civtech.gov2.ro.md`; the civtech session does the install (entry in its `docs/BACKLOG.md`, 2026-12-07). Civtech wants only page notes, element notes and highlights, so `data-features` (below) would let it hide the Feedback and All notes tabs.
 - [ ] Pilot integration on ins.gov2.ro: replace `dev-notes.js` loading in `site-chrome.js` with the Pinz script tag (after v1 passes the checks).
