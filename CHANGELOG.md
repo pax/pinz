@@ -2,6 +2,10 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
+## Unreleased
+
+- The badge of the launcher sits at the top left, so it no longer covers the pin head of the new icon.
+
 ## 1.0.0 — 2026-12-09
 
 First stable version. Sites can load `@1` and get each 1.x release without a change. The promise of 1.x: the stored data and its keys, every `data-*` attribute with its meaning, and the `window.Pinz` functions stay. No change to stored data: notes from 0.x stay.

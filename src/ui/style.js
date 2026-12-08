@@ -10,7 +10,7 @@ button.pri{font-weight:600}
 button:disabled{opacity:.6;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .launcher{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ac);color:var(--acfg);border-color:var(--ac);box-shadow:0 1px 3px #0003}
-.badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid var(--bg);box-sizing:content-box}
+.badge{position:absolute;top:-4px;left:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid var(--bg);box-sizing:content-box}
 .badge.dot{min-width:0;width:8px;height:8px;padding:0;background:#12805c}
 .mode{display:flex;align-items:center;gap:6px;margin:0 8px 0 auto;font-weight:400;font-size:13px}
 .mode[hidden]{display:none}
