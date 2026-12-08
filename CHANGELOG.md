@@ -2,7 +2,7 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## Unreleased
+## 1.0.1 — 2026-12-09
 
 - The badge of the launcher sits at the top left, so it no longer covers the pin head of the new icon.
 
