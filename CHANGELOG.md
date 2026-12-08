@@ -2,9 +2,7 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## 0.1.0 — 2026-12-09
-
-Unreleased until the tag `v0.1.0` exists.
+## 0.1.0 — 2026-12-08
 
 First version. JavaScript only: there is no server part.
 
