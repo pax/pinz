@@ -1,5 +1,5 @@
 // Makes site/img/*.png. Run: node site/tools/capture.mjs
-// Chromium, 1280x800 @2x, v0.1.0 from local dist/, "wireframe" host page, numbered callouts.
+// Chromium, 1280x800 @2x, v0.2.0 from local dist/, "wireframe" host page, numbered callouts.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -157,17 +157,18 @@ try {
   // 06 export actions
   await page.getByRole('searchbox').fill('');
   await page.waitForTimeout(300);
-  await page.getByText('Export and import', { exact: true }).click();
+  await page.getByText('Send / Save', { exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /^Import old dev notes/ }).scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  const bx = async (re, exact) => box(page.getByRole('button', exact ? { name: re, exact: true } : { name: re }));
-  const [bc, be, bj, bm] = [await bx(/Download CSV/), await bx('Email', true), await bx(/^JSON backup/), await bx(/^Copy Markdown/)];
+  const rows = page.locator('.panel .grp');
+  const [rs, rv, rl] = [await box(rows.nth(0)), await box(rows.nth(1)), await box(rows.nth(2))];
   const p6 = await box(page.locator('.panel'));
+  const mid = (r) => r.y + r.height / 2;
   await callouts(page, [
-    { n: 1, label: 'Download CSV', x: p6.x - 12, y: bc.y + bc.height / 2 - 18, rtl: true },
-    { n: 2, label: 'Email: opens your email app', x: p6.x - 12, y: be.y + be.height / 2 + 18, rtl: true },
-    { n: 3, label: 'JSON backup, Markdown', x: p6.x - 12, y: (bj.y + bm.y) / 2 + bj.height / 2, rtl: true },
+    { n: 1, label: 'Send: Email opens your email app', x: p6.x - 12, y: mid(rs), rtl: true },
+    { n: 2, label: 'Save: CSV, JSON backup, Markdown, W3C', x: p6.x - 12, y: mid(rv), rtl: true },
+    { n: 3, label: 'Load: restore and imports', x: p6.x - 12, y: mid(rl), rtl: true },
   ]);
   await shot(page, '06-exports.png', { x: 360, y: Math.max(0, p6.y - 10), width: 920, height: Math.min(800, p6.height + 20) });
 

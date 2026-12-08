@@ -28,9 +28,13 @@ export async function serve() {
   throw new Error('no free port in 8790-8799');
 }
 
-// Serve the CDN URL of v0.1.0 from the local dist/ (offline, same bytes as the tag).
+// One version constant: the Pinz release that the demo, the guide and the media show.
+export const VERSION = 'v0.2.0';
+export const CDN_BASE = `https://cdn.jsdelivr.net/gh/pax/pinz@${VERSION}/dist/`;
+
+// Serve the CDN URL of VERSION from the local dist/ (offline, same bytes as the tag once dist/ is that release).
 export async function routeCdn(context) {
-  await context.route('https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/**', async (route) => {
+  await context.route(CDN_BASE + '**', async (route) => {
     const rel = new URL(route.request().url()).pathname.split('/dist/')[1];
     try {
       const body = await fs.readFile(path.join(DIST, rel));

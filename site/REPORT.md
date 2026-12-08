@@ -49,3 +49,30 @@ Date: 2026-12-08. Sonnet. Nothing outside `site/` changed. No commit, no push.
 - The guide links to `README.md#config-reference`; the README heading is "Config reference". Not checked on GitHub itself.
 - The extension is not in v0.1.0. The guide says so and says that its toolbar flow had no hand test.
 - The guide was not read on a phone. The CSS uses a 16 px gutter and `max-width:100%` images, but I did not test a narrow viewport.
+
+# B8.1 — v0.2.0
+
+Date: 2026-12-09. Sonnet. Only `site/` changed. No commit, no push.
+
+## Done
+
+- One constant: `VERSION` and `CDN_BASE` in `site/tools/lib.mjs` feed `routeCdn`. All `@v0.1.0` in `site/demo/*.html` and `site/index.html` (Pinz tag, install snippet, licence link) are now `@v0.2.0`. `grep -r v0.1.0 site/` finds only `BRIEF.md` and `REPORT.md`.
+- Guide text: panel opens on **This page**; tab order **This page**, **All notes**, **Feedback**; **Send / Save** with rows Send, Save, Load; `data-gform` note is "Experimental in v0.2.0" (not checked against a real Google Form, not used on this demo, README link); extension no longer "not in v0.1.0", it is not part of `dist/` and builds with `npm run build:ext` into `build-ext/extension/`; `dist/licenses/` holds `LICENSE` and `NOTICE`; Privacy covers `data-gform`. Known limits re-checked against `docs/backlog.md`: all four still open, so kept. No `data-gform` on any page.
+- `capture.mjs`: step 06 now opens **Send / Save** and puts callouts on the three rows (Send, Save, Load). `record.mjs` needed no change: the tab and button roles are the same.
+- All media retaken (twice in a row, no errors).
+
+## Measured
+
+- PNG (kB): 01 19, 02 34, 03 30, 04 76, 05 59, 06 68, 07 25.
+- `tour.mp4` 222 kB, 26.3 s. `tour.gif` 1.70 MB. `index.html` 17.1 kB (budget 30). All of `site/`: 3.0 MB.
+- Checks with the real CDN at `@v0.2.0`, at `http://127.0.0.1:8791/` and `http://127.0.0.1:8792/pinz/`, widths 1440 and 390, 8 pages each: launcher shows, no console error, no failed request, no horizontal overflow. 26 internal links and TOC anchors resolve. I opened all 7 PNG and 3 tour frames (12 s, 18 s, 24 s).
+
+## Hard / Decided
+
+- I did not delete `img/` and `media/` before the second run (the shell blocked `rm site/media/*`). The scripts overwrite every file, so the result is the same.
+- No `data-gform` row in the Config table: the brief keeps the 9 rows.
+- UI labels in v0.2.0: tabs **This page**, **All notes**, **Feedback**; scope buttons "This page" and "Whole site"; group **Send / Save** with "Send:", "Save:", "Load:"; "Email", "Download CSV", "JSON backup (to restore later)", "Copy Markdown", "Export highlights (W3C)", "Restore backup", "Import highlights (W3C)", "Import old dev notes (CSV)"; per note "Copy with context", "Go to it" / "Open page", and "Email" (still a bordered button when `data-email` is set).
+
+## Open
+
+- Guide not read on a real phone (390 px is only an emulated check). GitHub Pages redeploy (`gh-pages`) is not done.
