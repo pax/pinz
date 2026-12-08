@@ -17,6 +17,8 @@
 
 ## Later
 
+- [x] Pinz `LICENSE` and `NOTICE` in `dist/licenses/` (Zeus report 2026-12-08: the DocHub copy of v0.1.0 lacked them). Done in `scripts/build.mjs`; ships with the next release.
+
 - [ ] B6 follow-ups: several notes on one element show one pin (it opens the first note). A pin for an element inside a scroll container stays visible when the element scrolls out of its container. Markers and pins are not tested with `data-markers="false"` in e2e.
 
 - [ ] Receiver and inbox (parked 2026-12-06 by owner decision; code in `receiver/`, e2e tests in `tests/e2e/parked/`). To resume: restore a PHP server script for `npm start` (removed `scripts/start.sh`), set `data-endpoint` on the demo pages, re-run the parked tests, check DreamHost (PHP 8.1+, `pdo_sqlite`, inbox password).

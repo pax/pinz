@@ -17,6 +17,8 @@ await build({ ...common, entryPoints: ['src/main.js'], outfile: `${out}/pinz.js`
 await build({ ...common, entryPoints: { 'pinz-annotate': 'src/annotate/index.js', 'pinz-list': 'src/annotate/list-entry.js', 'pinz-markers': 'src/markers.js' }, outdir: out, splitting: true, format: 'esm', chunkNames: 'chunk-[hash]' });
 
 copyFileSync('node_modules/penciled/dist/styles.css', `${out}/penciled.css`);
-const lic = { penciled: 'node_modules/penciled/LICENSE' };
+// Pinz's own LICENSE and NOTICE travel with every copy of the folder (Apache-2.0 section 4).
+const lic = { pinz: 'LICENSE', penciled: 'node_modules/penciled/LICENSE' };
 for (const p of ['dom', 'core', 'utils']) lic['floating-ui-' + p] = `node_modules/@floating-ui/${p}/LICENSE`;
 for (const [name, file] of Object.entries(lic)) if (existsSync(file)) copyFileSync(file, `${out}/licenses/${name}.LICENSE`);
+copyFileSync('NOTICE', `${out}/licenses/pinz.NOTICE`);

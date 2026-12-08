@@ -2,6 +2,10 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
+## Unreleased
+
+- `dist/licenses/` also holds the Pinz `LICENSE` and `NOTICE` (`pinz.LICENSE`, `pinz.NOTICE`), so a self-hosted copy of the folder keeps them.
+
 ## 0.1.0 — 2026-12-08
 
 First version. JavaScript only: there is no server part.
