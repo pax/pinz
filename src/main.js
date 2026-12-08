@@ -7,7 +7,7 @@ import * as shell from './ui/shell.js';
 import * as feedback from './ui/feedback.js';
 import * as notes from './ui/notes.js';
 
-const VERSION = '0.1.0';
+const VERSION = __PINZ_VERSION__; // set by esbuild define (scripts/build.mjs)
 
 function init() {
   if (window.Pinz) return;
@@ -59,7 +59,7 @@ function init() {
     launch() { if (mv === null && mode.avail()) mode.set(true); },
   };
 
-  shell.mount({ mode });
+  shell.mount({ mode, credit: ctx.cfg.credit });
   window.Pinz = {
     mode,
     version: VERSION,
