@@ -2,11 +2,14 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## Unreleased
+## 0.2.0 — 2026-12-08
+
+No change to stored data: notes from 0.1.0 stay as they are. Update a site by changing `@v0.1.0` to `@v0.2.0`.
 
 - Minimal panel: text links instead of buttons, tabs as underlined text, 3 px corners, a light shadow. The panel opens on **This page**; **Feedback** is the last tab. In **All notes**, "Export and import" is now **Send / Save**, with three rows: Send (Email), Save (CSV, JSON backup, Markdown, W3C), Load (restore and imports).
-- `data-gform`: send feedback to a Google Form with **Send**. No server and no API key. If the request fails, **Open email** opens the same text. See the README.
+- `data-gform` (experimental): send feedback to a Google Form with **Send**. No server and no API key. If the request fails, **Open email** opens the same text. See the README. Not yet checked against a real Google Form.
 - `dist/licenses/` also holds the Pinz `LICENSE` and `NOTICE` (`pinz.LICENSE`, `pinz.NOTICE`), so a self-hosted copy of the folder keeps them.
+- Browser extension preview for Chromium (`npm run build:ext`). It is built from the source and is not part of `dist/`.
 
 ## 0.1.0 — 2026-12-08
 
