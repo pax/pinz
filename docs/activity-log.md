@@ -239,3 +239,9 @@
 **Decided:**
 - The owner said "sending an email should be another form of export". Read as: email is not the first thing the panel shows. Feedback moves to the last tab, and the email of the list sits under **Send**. Not done: removing the Feedback tab. General site feedback has no other place. Cost of removal: a visitor must write a note first to send anything.
 - The launcher stays a filled round button: it is the only Pinz element on the page before the first click, so it must stay easy to see.
+
+### 2026-12-08 — Release v0.2.0
+
+**Done:** `npm run release -- 0.2.0`: 39 unit and 94 e2e tests pass. Commit 6a0cc0e `release: v0.2.0`, tag `v0.2.0`; the owner said to push, and `main` and the tag are pushed. jsDelivr `@v0.2.0/dist/pinz.js`: HTTP/2 200, `application/javascript; charset=utf-8`, `access-control-allow-origin: *`, body identical to `dist/pinz.js`. `pinz-list.js`, `penciled.css` and `licenses/pinz.NOTICE` give 200.
+
+**Decided:** `data-gform` ships marked "experimental" in the changelog, because no real Google Form has checked it yet. It is off unless a site sets it, so it cannot change a site that updates. Zeus relays the update (`@v0.1.0` → `@v0.2.0`) to the projects that use Pinz.
