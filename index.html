@@ -91,7 +91,7 @@ h2,h3{scroll-margin-top:1rem}
 
 <div class="w"><ol class="steps">
 <li><h3 id="t-launcher">Launcher and badge</h3>
-<p>The round pin button is the launcher. <span class="cn">1</span> The badge counts the open notes of the page. The first click also turns on <strong>Highlight text</strong>. The switch is in the panel header. It stays on for the browser tab.</p></li>
+<p>The round pin button is the launcher. <span class="cn">1</span> The badge counts the open notes of the page. The first click also turns on <strong>Highlight text</strong>. The switch is in the panel header. It stays on for the browser tab. The panel opens on <strong>This page</strong>. The tabs are <strong>This page</strong>, <strong>All notes</strong> and <strong>Feedback</strong>.</p></li>
 </ol></div>
 <div class="wide"><img src="img/01-launcher.png" width="1280" height="800" loading="lazy" alt="A demo page in grey with the blue round launcher at the bottom right. A badge on the launcher shows 2 open notes."></div>
 
@@ -120,28 +120,28 @@ h2,h3{scroll-margin-top:1rem}
 </ol></div>
 <div class="wide"><img src="img/05-all-notes.png" width="920" height="660" loading="lazy" alt="The All notes tab with the Whole site scope and the search word census. Matching notes from two demo pages are listed."></div>
 <div class="w">
-<p>Open <strong>Export and import</strong> to take your notes with you. <span class="cn">1</span> <strong>Download CSV</strong> saves a file. <span class="cn">2</span> <strong>Email</strong> opens your email app with the list. <span class="cn">3</span> <strong>JSON backup</strong> saves all notes of the site. <strong>Restore backup</strong> loads them again. <strong>Copy Markdown</strong> copies the list as Markdown.</p>
+<p>Open <strong>Send / Save</strong> at the end of the tab. It has three rows. <span class="cn">1</span> <strong>Send</strong> has <strong>Email</strong>. It opens your email app with the list. <span class="cn">2</span> <strong>Save</strong> has <strong>Download CSV</strong>, <strong>JSON backup</strong> (all notes of the site), <strong>Copy Markdown</strong> and <strong>Export highlights (W3C)</strong>. <span class="cn">3</span> <strong>Load</strong> has <strong>Restore backup</strong> and the imports of W3C highlights and old dev notes.</p>
 </div>
-<div class="wide"><img src="img/06-exports.png" width="920" height="660" loading="lazy" alt="The export actions at the end of All notes: Download CSV, Email, JSON backup, Restore backup and Copy Markdown."></div>
+<div class="wide"><img src="img/06-exports.png" width="920" height="660" loading="lazy" alt="The Send / Save section at the end of All notes, with three rows: Send, Save and Load."></div>
 
 <div class="w"><ol class="steps" start="6" style="counter-reset:s 5">
 <li><h3 id="t-feedback">Feedback</h3>
 <p>The <strong>Feedback</strong> tab is a short form for the site owner. <span class="cn">1</span> It opens your email app with the text filled in. There is no server. Pinz sends nothing. On the demo and on this page, the email goes to <code>cancelarie@gov2.ro</code>.</p></li>
-<p class="note"><strong>Coming in the next version:</strong> <code>data-gform</code> sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not in v0.1.0. See the <a href="https://github.com/pax/pinz#send-feedback-to-a-google-form">README</a> when it is released.</p>
+<p class="note"><strong>Experimental in v0.2.0:</strong> <code>data-gform</code> sends Feedback to a Google Form of the site owner, so the answers land in a sheet. It is not checked against a real Google Form yet. This demo does not use it. See the <a href="https://github.com/pax/pinz#send-feedback-to-a-google-form">README</a>.</p>
 </ol></div>
 <div class="wide"><img src="img/07-feedback.png" width="920" height="410" loading="lazy" alt="The Feedback tab with a typed message and the Open email button."></div>
 
 <div class="w">
 <h2 id="install">Install on your site</h2>
 <p>Add one script tag. Use an exact version, never <code>@latest</code> and never a range. One bad release would then break all sites at once.</p>
-<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer
   data-site="my-site"
   data-email="feedback@example.org"
   data-root="#main"
   data-query-keys="dataset"
   data-version="2026-12-06"&gt;&lt;/script&gt;</code></pre>
 <p>To update a site, change the version in the URL.</p>
-<p><strong>Self-host:</strong> copy all files of <code>dist/</code> to one folder of your site, for example <code>/pinz/</code>. Use <code>src="/pinz/pinz.js"</code>. Pinz loads its other files from the folder of <code>pinz.js</code>.</p>
+<p><strong>Self-host:</strong> copy all files of <code>dist/</code> to one folder of your site, for example <code>/pinz/</code>. Use <code>src="/pinz/pinz.js"</code>. The folder <code>dist/licenses/</code> holds the Pinz <code>LICENSE</code> and <code>NOTICE</code> and the licences of the bundled libraries. Copy it too. Pinz loads its other files from the folder of <code>pinz.js</code>.</p>
 <p><strong>Optional SRI:</strong> add <code>integrity</code> and <code>crossorigin="anonymous"</code> to the tag. SRI covers only <code>pinz.js</code>, not the lazy files. Only the exact version pins those.</p>
 <div class="warn"><strong>Do not change <code>data-site</code> or <code>data-root</code> after launch.</strong> Both are part of the key of each stored note: <code>pinz:{site}:{pageKey}:{rootId}</code>. A change orphans the notes of all visitors. The notes stay in the browser, but Pinz no longer finds them. Choose both values before the first visitor uses Pinz.</div>
 <p><code>data-query-keys="dataset"</code> makes <code>?dataset=POP105A</code> and <code>?dataset=SOM101B</code> two separate pages. Pinz drops all other query parameters.</p>
@@ -163,11 +163,11 @@ h2,h3{scroll-margin-top:1rem}
 <p>The full table is in the <a href="https://github.com/pax/pinz#config-reference">README</a>.</p>
 
 <h2 id="ext">Chrome extension <span class="tag">preview</span></h2>
-<p>The extension runs Pinz on any site, in Chrome, Edge or Brave. It is <strong>not in v0.1.0</strong>. Build it from <code>main</code> with <code>npm run build:ext</code>. Its toolbar flow has had no hand test yet.</p>
+<p>The extension runs Pinz on any site, in Chrome, Edge or Brave. It is <strong>not part of <code>dist/</code></strong>. Build it from the source with <code>npm run build:ext</code>. Its toolbar flow has had no hand test yet.</p>
 <ol>
-<li>Run <code>npm run build:ext</code>. The build writes the unpacked extension to <code>build/extension/</code>.</li>
+<li>Run <code>npm run build:ext</code>. The build writes the unpacked extension to <code>build-ext/extension/</code>.</li>
 <li>Open <code>chrome://extensions</code>. Turn on <strong>Developer mode</strong>.</li>
-<li>Click <strong>Load unpacked</strong> and choose <code>build/extension/</code>.</li>
+<li>Click <strong>Load unpacked</strong> and choose <code>build-ext/extension/</code>.</li>
 <li>Open a web page. Click the Pinz button in the toolbar. Chrome asks for access to that site. Allow it.</li>
 <li>Pinz now loads on each page of that site. Click the button again to turn Pinz off for the site.</li>
 </ol>
@@ -183,7 +183,8 @@ h2,h3{scroll-margin-top:1rem}
 <li>Notes stay in the browser of the visitor (IndexedDB), for each origin.</li>
 <li>There is no sync between devices or browsers. There is no sharing between subdomains yet.</li>
 <li>Clearing the site data deletes the notes. Notes made on the demo stay in this browser only. Nobody else sees them.</li>
-<li>Pinz sends nothing. The visitor sends the email from their own app.</li>
+<li>By default Pinz sends nothing. The visitor sends the email from their own app.</li>
+<li>With <code>data-gform</code>, the site owner chooses to send <strong>Feedback</strong> to a Google Form. Then the message goes to Google. The form says so. Private notes never go with it. This demo does not use <code>data-gform</code>.</li>
 </ul>
 
 <h2 id="limits">Known limits</h2>
@@ -196,7 +197,7 @@ h2,h3{scroll-margin-top:1rem}
 
 <h2 id="credits">Credits and licence</h2>
 <p>Pinz is free software under the <a href="https://github.com/pax/pinz/blob/main/LICENSE">Apache License 2.0</a>. Commercial use is allowed. Keep the <a href="https://github.com/pax/pinz/blob/main/NOTICE">NOTICE</a> file when you redistribute Pinz.</p>
-<p>Text highlights use <a href="https://github.com/marcellosso/penciled">Penciled</a> (<a href="https://penciled.org">penciled.org</a>) by Marcel Losso. Penciled is under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3 and ships its <a href="https://github.com/pax/pinz/blob/v0.1.0/dist/licenses/penciled.LICENSE">licence text</a> in <code>dist/licenses/</code>.</p>
+<p>Text highlights use <a href="https://github.com/marcellosso/penciled">Penciled</a> (<a href="https://penciled.org">penciled.org</a>) by Marcel Losso. Penciled is under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3 and ships its <a href="https://github.com/pax/pinz/blob/v0.2.0/dist/licenses/penciled.LICENSE">licence text</a> in <code>dist/licenses/</code>.</p>
 <p>Pinz also bundles <a href="https://floating-ui.com">Floating UI</a> (MIT, Copyright (c) 2021-present Floating UI contributors).</p>
 
 <h2 id="feedback">Tell us what you found</h2>
@@ -214,6 +215,6 @@ h2,h3{scroll-margin-top:1rem}
   byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.1.0/dist/pinz.js" defer data-site="pinz-guide" data-email="cancelarie@gov2.ro" data-root="#main" data-version="guide-1"></script>
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@v0.2.0/dist/pinz.js" defer data-site="pinz-guide" data-email="cancelarie@gov2.ro" data-root="#main" data-version="guide-1"></script>
 </body>
 </html>

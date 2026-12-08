@@ -116,3 +116,30 @@ Run: `node site/tools/record.mjs`.
 
 Done / Hard / Decided, as in `docs/activity-log.md`. Include: the measured sizes, the durations, each choice you made and why, what you could not do, and any place where the UI differed from this brief (exact UI labels). Do not edit `docs/backlog.md` or `docs/activity-log.md`: Opus moves the entries there.
 Stop and ask if a step needs a change outside `site/`.
+
+---
+
+# B8.1 — Move the guide and the demo to v0.2.0
+
+Date: 2026-12-08. From: Opus (session `pinz-docs-demo`). For: Sonnet.
+v0.2.0 is tagged, pushed and served by jsDelivr. `dist/` in git is the v0.2.0 build. Read `CHANGELOG.md` (section 0.2.0) and the current `README.md` first. The hard rules of B8 still apply (only `site/`, no commit, no push, ports 8790–8799).
+
+## Tasks
+
+1. **One version constant.** Put the CDN base URL with `@v0.2.0` in one constant in `site/tools/lib.mjs`, and use it for the `page.route`. Change every `@v0.1.0` in `site/demo/*.html` and `site/index.html` (the Pinz tag, the install snippet, the licence link) to `@v0.2.0`. After the change, `grep -r "v0.1.0" site/` finds only `BRIEF.md` and `REPORT.md`.
+2. **Guide text** (`site/index.html`). Use the UI labels exactly as v0.2.0 shows them.
+   - Launcher step: the panel opens on **This page**. The tab order is **This page**, **All notes**, **Feedback**.
+   - All notes step: "Export and import" is now **Send / Save**, with three rows: **Send** (Email), **Save** (Download CSV, JSON backup, Copy Markdown, Export highlights (W3C)), **Load** (Restore backup, the imports). Check the exact labels in the UI.
+   - The `data-gform` note: replace "Coming in the next version" with: experimental in v0.2.0, not checked against a real Google Form yet, not used on this demo, link to the README section. Do **not** set `data-gform` on any page.
+   - Chrome extension: remove "not in v0.1.0". Say that the extension is not part of `dist/` and that you build it from the source with `npm run build:ext`. Copy the build folder and the steps from the current README (the output folder changed in `98f392e`).
+   - Self-host: `dist/licenses/` now also holds the Pinz `LICENSE` and `NOTICE`.
+   - Privacy: align with the current README privacy model. By default Pinz sends nothing; with `data-gform` the site owner chooses to send Feedback to Google.
+   - Known limits: re-check against `docs/backlog.md` and `docs/verification.md`. Remove a limit that is fixed; add a new one only if it matters to a tester.
+   - Keep the TOC sidebar, the credits section and the step numbering as they are.
+3. **Tools.** Fix the selectors in `capture.mjs`, `record.mjs` and `lib.mjs` for the new panel: tab order, tabs as underlined text, **Send / Save**, buttons as text links. Keep the callout style. Update the callout labels of `06-exports.png` to the three rows: Send, Save, Load.
+4. **Retake all media.** Run `node site/tools/capture.mjs` and `node site/tools/record.mjs`. Open each PNG and 3–4 tour frames and check them: Pinz in color, host grey, callouts on the right targets, nothing clipped.
+5. **Report.** Add a section "B8.1 — v0.2.0" at the end of `site/REPORT.md` (Done / Hard / Decided, sizes). Do not rewrite the B8 part.
+
+## Checks
+
+The B8 checks 1–5 again, now with the real CDN at `@v0.2.0`. Also: the TOC links all resolve, and no console error shows at 1440 px or at 390 px width.
