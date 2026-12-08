@@ -1,4 +1,4 @@
-// Static server for the demo: serves demo/ and serves /pinz/* from dist/. No dependency.
+// Static server for the demo: serves demo/ and serves /pinz/* from build/. No dependency.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -7,10 +7,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const port = Number(process.env.PORT) || 8787;
 
 createServer(async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*"); // like jsDelivr: a page on another origin can import() the lazy modules
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   const dist = path.startsWith('/pinz/');
-  const base = dist ? 'dist' : 'demo';
+  const base = dist ? 'build' : 'demo';
   let rel = normalize(dist ? path.slice(5) : path).replace(/^([/\\])+/, '');
   if (!rel || rel.endsWith(sep)) rel += 'index.html';
   const file = join(base, rel);
