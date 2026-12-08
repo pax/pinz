@@ -44,4 +44,5 @@ export function setLang(l) {
   lang = String(l || document.documentElement.lang || '').slice(0, 2).toLowerCase() === 'ro' ? 'ro' : 'en';
   document.documentElement.dataset.pinzLang = lang;
 }
+export const getLang = () => lang;
 export const t = (k, v) => (S[lang][k] ?? S.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? '');

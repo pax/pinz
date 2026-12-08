@@ -1,6 +1,6 @@
 // Shadow DOM host, launcher, dialog and tab registry. B3 adds its tab with addTab().
 import { h, pinIcon } from '../dom.js';
-import { t } from '../i18n.js';
+import { t, getLang } from '../i18n.js';
 import { CSS_TEXT } from './style.js';
 
 const tabs = [];
@@ -27,7 +27,7 @@ export function mount(opts = {}) {
   body = h('div', { role: 'tabpanel' });
   panel = h('div', { class: 'panel', role: 'dialog', 'aria-labelledby': 'pz-title', tabindex: '-1', hidden: true },
     h('div', { class: 'head' }, titleEl, modeBox, h('button', { type: 'button', onclick: close, 'aria-label': t('close') }, '×')), tabBar, body,
-    opts.credit === false ? null : h('p', { class: 'credit' }, h('a', { href: 'https://github.com/pax/pinz', target: '_blank', rel: 'noopener' }, 'Pinz')));
+    opts.credit === false ? null : h('p', { class: 'credit' }, h('a', { href: 'https://github.com/pax/pinz/blob/main/docs/quick-guide.md' + (getLang() === 'ro' ? '#ro' : ''), target: '_blank', rel: 'noopener' }, 'Pinz')));
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   badge = h('span', { class: 'badge', 'aria-hidden': 'true', hidden: true });
   launcher = h('button', { type: 'button', class: 'launcher', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': t('launcher'), title: t('launcher'),

@@ -1,4 +1,4 @@
-# Pinz guide
+# <img src="../site/img/pinz-icon.svg" alt="" width="36" height="36" align="top"> Pinz guide
 
 > This is the Markdown copy of the live guide at https://pax.github.io/pinz/. The source is `site/index.html`. When you change one, change the other.
 

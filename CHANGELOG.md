@@ -4,6 +4,8 @@ Each version has one section. The Pinz version is `window.Pinz.version`. It is n
 
 ## Unreleased
 
+- New icon: a tilted pin with a pencil tip that draws a stroke. It replaces the plain map pin in the launcher, the markers and the extension.
+- The "Pinz" link in the panel footer opens the short guide for visitors (`docs/quick-guide.md`). In Romanian, it opens the Romanian part.
 - The **Email** link of each note in **All notes** is a text link like the other actions. The search field has 3 px corners.
 
 ## 0.2.0 — 2026-12-08

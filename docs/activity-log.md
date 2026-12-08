@@ -245,3 +245,14 @@
 **Done:** `npm run release -- 0.2.0`: 39 unit and 94 e2e tests pass. Commit 6a0cc0e `release: v0.2.0`, tag `v0.2.0`; the owner said to push, and `main` and the tag are pushed. jsDelivr `@v0.2.0/dist/pinz.js`: HTTP/2 200, `application/javascript; charset=utf-8`, `access-control-allow-origin: *`, body identical to `dist/pinz.js`. `pinz-list.js`, `penciled.css` and `licenses/pinz.NOTICE` give 200.
 
 **Decided:** `data-gform` ships marked "experimental" in the changelog, because no real Google Form has checked it yet. It is off unless a site sets it, so it cannot change a site that updates. Zeus relays the update (`@v0.1.0` → `@v0.2.0`) to the projects that use Pinz.
+
+### 2026-12-09 — New icon; short guide for visitors (Fable)
+
+**Done:** Owner request. The icon is a tilted pin with a pencil tip that draws a stroke (owner chose variant C2 of 7 drawn). It is in `pinIcon` (`src/dom.js`), in `site/img/pinz-icon.svg` (white on a blue disc), in the four extension PNG files (rendered from that SVG with Playwright), next to the title in `README.md`, `docs/guide.md` and `site/index.html`, and as the favicon of the guide page. New `docs/quick-guide.md`: a short guide for visitors, English then Romanian, with the anchors `#en` and `#ro`. The "Pinz" link in the panel footer opens it on GitHub, with `#ro` when the Pinz language is Romanian. Tests: 39 unit pass; `check6` e2e 20 of 21 pass in the full run, and the one failure is the known flaky "marker pin follows the table shuffle" on Firefox (it passes alone).
+
+**Hard:** At 14 px (marker pin) the pencil tip is about 2 px wide and reads only as a small notch. Accepted by the owner's choice of C2.
+
+**Decided:**
+- The footer link picks `#ro` from the Pinz language (`data-lang`, else `<html lang>`), not a fixed `#ro`. Reason: the owner wants the Romanian text for the current projects, and they all run in Romanian; an English site gets the English part. Cost of a fixed `#ro`: English sites open the Romanian text. This is my reading of the request, not the owner's words.
+- One SVG file in `site/img/` serves the README, the guide page and the extension icons. Cost of a copy in `docs/`: two files to keep the same.
+- The site media and the demo launcher keep the old icon until the next release, because the capture scripts and the demo load the released `dist/`.

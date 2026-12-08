@@ -1,6 +1,6 @@
-# Pinz
+# <img src="site/img/pinz-icon.svg" alt="" width="36" height="36" align="top"> Pinz
 
-**Guide and live demo:** https://pax.github.io/pinz/ (screenshots, a tour, install steps). The same guide in Markdown: [`docs/guide.md`](docs/guide.md).
+**Guide and live demo:** https://pax.github.io/pinz/ (screenshots, a tour, install steps). The same guide in Markdown: [`docs/guide.md`](docs/guide.md). A short guide for visitors, in English and Romanian: [`docs/quick-guide.md`](docs/quick-guide.md).
 
 ![Pinz tour: open the launcher, highlight text, add a note, note an element, search All notes](site/media/tour.gif)
 
@@ -174,7 +174,7 @@ Pinz is licensed under the [Apache License 2.0](LICENSE). Commercial use is allo
 
 Text highlights use [Penciled](https://github.com/marcellosso/penciled) ([penciled.org](https://penciled.org)) by Marcel Losso, under the MIT License, Copyright (c) 2026 Marcel Losso. Pinz bundles Penciled 0.5.3; its licence text is [`dist/licenses/penciled.LICENSE`](dist/licenses/penciled.LICENSE). Pinz also bundles [Floating UI](https://floating-ui.com) (MIT, Copyright (c) 2021-present Floating UI contributors).
 
-The panel footer shows a small "Pinz" link to https://github.com/pax/pinz. It is a courtesy, not a licence duty. Set `data-credit="false"` (or `PinzConfig.credit = false`) to hide it.
+The panel footer shows a small "Pinz" link to the short guide for visitors, [`docs/quick-guide.md`](docs/quick-guide.md) on GitHub. When the Pinz language is Romanian, the link goes to the Romanian part (`#ro`). It is a courtesy, not a licence duty. Set `data-credit="false"` (or `PinzConfig.credit = false`) to hide it.
 
 ## Known limits
 

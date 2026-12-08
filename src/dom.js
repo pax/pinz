@@ -20,9 +20,10 @@ export function uuid() {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-// Pin symbol (fixed string, no user input).
+// Pinz symbol: a tilted pin with a pencil tip that draws a stroke (fixed string, no user input).
+// The same drawing is in site/img/pinz-icon.svg.
 export const pinIcon = (n = 20) => {
   const e = document.createElement('span');
-  e.innerHTML = `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>`;
+  e.innerHTML = `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false"><g fill="currentColor"><path fill-rule="evenodd" transform="translate(10.8 20.6) rotate(20) scale(.86) translate(-12 -22)" d="M6.1 12.77A7 7 0 1 1 17.9 12.77L15.32 16.8H8.68zM12 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9.64 18.3h4.72L12 22z"/><rect x="2.5" y="19.8" width="9.5" height="2.2" rx="1.1"/></g></svg>`;
   return e;
 };

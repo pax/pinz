@@ -147,13 +147,18 @@ test('panel footer has the Pinz credit link; PinzConfig.credit=false hides it', 
   await go(page, '/about.html');
   await openPanel(page);
   const link = page.locator('.credit a');
-  await expect(link).toHaveAttribute('href', 'https://github.com/pax/pinz');
+  await expect(link).toHaveAttribute('href', 'https://github.com/pax/pinz/blob/main/docs/quick-guide.md');
   await expect(link).toHaveAttribute('rel', 'noopener');
   const off = await page.context().newPage();
   await off.addInitScript(() => { window.PinzConfig = { credit: false }; });
   await go(off, '/about.html');
   await openPanel(off);
   await expect(off.locator('.credit')).toHaveCount(0);
+  const ro = await page.context().newPage();
+  await ro.addInitScript(() => { window.PinzConfig = { lang: 'ro' }; });
+  await go(ro, '/about.html');
+  await ro.locator('pinz-root .launcher').click();
+  await expect(ro.locator('.credit a')).toHaveAttribute('href', 'https://github.com/pax/pinz/blob/main/docs/quick-guide.md#ro');
 });
 
 test('marker pin follows the table shuffle', async ({ page }) => {
