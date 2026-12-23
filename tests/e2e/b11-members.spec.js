@@ -11,6 +11,7 @@ import { go, openPanel, closePanel, addPageNote, pickWithMouse, saveNote, select
 
 const SITE = 'http://127.0.0.1:8741';
 const AUTH = 'Basic ' + Buffer.from('owner:s3cret').toString('base64');
+const KEY = 'e2e-secret-0123456789abcdef0123456789';
 let hub, php, dir, hubLog = '';
 
 const freePort = () => new Promise((res) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
@@ -26,7 +27,8 @@ test.beforeAll(async () => {
   const q = (s) => `'${String(s).replace(/['\\]/g, '\\$&')}'`;
   writeFileSync(join(dir, 'config.php'), `<?php return ['db_path' => ${q(join(dir, 'hub.sqlite'))}, 'anonymous' => false,
     'admin_user' => 'owner', 'admin_password_hash' => ${q(hash)},
-    'family' => ['projects' => ['demo' => [${q(SITE)}]], 'hub_origin' => ${q(hub)}, 'dev' => true]];`);
+    'family' => ['projects' => ['demo' => [${q(SITE)}]], 'hub_origin' => ${q(hub)}, 'dev' => true,
+      'keys' => ['demo' => ['export' => '${KEY}', 'proof' => '${KEY}']]]];`);
   php = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', dir, join(root, 'receiver/router.php')], { env: { ...process.env, PINZ_CONFIG: join(dir, 'config.php') } });
   php.stderr.on('data', (d) => { hubLog += d; });
   for (let i = 0; i < 100; i++) {
@@ -339,5 +341,38 @@ test('a session that ends during a send: visitor mode, and the draft stays', asy
   await expect(page.getByLabel('Message')).toHaveValue('draft after revoke');
   await expect(page.getByRole('button', { name: 'Open email' })).toBeVisible(); // the demo pages have data-email only
   expect(token).toHaveLength(64);
+  await context.close();
+});
+
+test('host page API: Pinz.member sends a record with app and data, reads the board, gives a proof', async ({ browser }) => {
+  const { context, page } = await member(browser, 'Gia');
+  await page.waitForFunction(() => window.Pinz.member);
+  expect(await page.evaluate(() => [Pinz.member.name, Pinz.member.role])).toEqual(['Gia', 'member']);
+  const sent = await page.evaluate(() => Pinz.member.send({ note: 'Wrong date: 12 May', app: 'fomo.problem', data: { event_id: 42, value: '<img src=x onerror="window.__xss=1">' } }));
+  expect(sent.result).toBe('created');
+  await page.evaluate(() => Pinz.member.send({ note: 'A new source', app: 'fomo.new_source', page: false }));
+  const notes = await page.evaluate(() => Pinz.member.notes());
+  expect(notes.map((n) => [n.app, n.kind, n.mine, n.data?.event_id])).toEqual(expect.arrayContaining([['fomo.new_source', 'site', true, undefined], ['fomo.problem', 'page', true, 42]]));
+  // A retry with the same id makes no second record.
+  const again = await page.evaluate((id) => Pinz.member.send({ id, note: 'Wrong date: 12 May', app: 'fomo.problem' }), sent.id);
+  expect(again).toEqual({ id: sent.id, result: 'updated' });
+  expect(await page.evaluate(() => Pinz.member.send({ note: 'x', app: 'not valid' }).catch((e) => e))).toEqual({ code: 'invalid', field: 'app' });
+  const { proof } = await page.evaluate(() => Pinz.member.proof());
+  expect(JSON.parse(Buffer.from(proof.split('.')[0], 'base64url'))).toMatchObject({ name: 'Gia', role: 'member', project: 'demo' });
+
+  // The project accepts the record; the board shows the decision as text.
+  const r = await fetch(`${hub}/api/notes/status`, { method: 'POST', headers: { 'X-Pinz-Key': KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project: 'demo', id: sent.id, status: 'accepted', reason: 'fixed <b>now</b>' }) });
+  expect(r.status).toBe(200);
+  await openShared(page);
+  const row = board(page).filter({ hasText: 'Wrong date' });
+  await expect(row).toContainText('Accepted: fixed <b>now</b>');
+  await expect(row).not.toContainText('event_id');
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+
+  // Sign-out: the host page gets the event and null.
+  await page.evaluate(() => { window.__ev = 0; addEventListener('pinz:member', () => { window.__ev++; }); });
+  await page.getByRole('button', { name: 'Forget me on this device' }).click();
+  await expect.poll(() => page.evaluate(() => [window.__ev, window.Pinz.member])).toEqual([1, null]);
   await context.close();
 });

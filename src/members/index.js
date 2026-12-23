@@ -1,6 +1,6 @@
 // Members hub (spec D15): the Shared tab, sends and shared pins. pinz.js imports this file only when the
 // marker cookie is present. All text from the hub is untrusted: it goes into the page as text only.
-import { h } from '../dom.js';
+import { h, uuid } from '../dom.js';
 import { isUnsent, toRecord, feedbackRecord, sameAsItem, batches, safeLink } from './data.js';
 
 const S = {
@@ -11,7 +11,7 @@ const S = {
     sent: 'Sent: {n}.', notSent: 'Not sent: {n} ({why}).', gone: 'Withdrawn: {n}. Members do not see these notes.',
     withdraw: 'Withdraw', confirm: 'Confirm withdraw', errWithdraw: 'The note was not withdrawn. Try again.',
     forget: 'Forget me on this device', errForget: 'The sign-out failed. Try again.',
-    open: 'Open', resolved: 'Resolved', page: 'Page note', site: 'Whole site', element: 'Element note', text: 'Highlight',
+    open: 'Open', resolved: 'Resolved', accepted: 'Accepted', rejected: 'Rejected', page: 'Page note', site: 'Whole site', element: 'Element note', text: 'Highlight',
     done: 'Thank you. All members can see your message.', other: 'Send it another way',
     fail: 'The message was not sent: {why}. Your text is kept.',
     network: 'no connection to the hub', unauthorized: 'your session ended', too_long: 'too long', conflict: 'another member has this id',
@@ -24,7 +24,7 @@ const S = {
     sent: 'Trimise: {n}.', notSent: 'Netrimise: {n} ({why}).', gone: 'Retrase: {n}. Membrii nu văd aceste notițe.',
     withdraw: 'Retrage', confirm: 'Confirmă retragerea', errWithdraw: 'Notița nu a fost retrasă. Încearcă din nou.',
     forget: 'Uită-mă pe acest dispozitiv', errForget: 'Deconectarea nu a reușit. Încearcă din nou.',
-    open: 'Deschisă', resolved: 'Rezolvată', page: 'Notiță de pagină', site: 'Tot site-ul', element: 'Notiță de element', text: 'Evidențiere',
+    open: 'Deschisă', resolved: 'Rezolvată', accepted: 'Acceptată', rejected: 'Respinsă', page: 'Notiță de pagină', site: 'Tot site-ul', element: 'Notiță de element', text: 'Evidențiere',
     done: 'Mulțumim. Toți membrii văd mesajul tău.', other: 'Trimite pe altă cale',
     fail: 'Mesajul nu a fost trimis: {why}. Textul rămâne salvat.',
     network: 'nu există conexiune cu hubul', unauthorized: 'sesiunea s-a încheiat', too_long: 'prea lung', conflict: 'alt membru are acest id',
@@ -68,11 +68,31 @@ export default async function init(Pinz, hooks) {
   function leave() {
     if (!me) return;
     me = '';
+    publish(null);
     pins = [];
     hooks.member(null);
     hooks.pins(() => []);
     hooks.redraw();
   }
+
+  // --- Host page API (spec 7a): window.Pinz.member, null without a session. The event `pinz:member` reports each change. ---
+  function publish(api) {
+    Pinz.member = api;
+    window.dispatchEvent(new Event('pinz:member'));
+  }
+  const hostApi = (role) => ({
+    name: me, role, notes: list,
+    proof: () => call('/api/proof?project=' + encodeURIComponent(project)),
+    // `page: false` sends a record about the whole site, without the page link.
+    async send({ note, app = '', data = null, page = true, id = uuid() }) {
+      const c = Pinz.context();
+      const p = { message: note, version: Pinz.config.version, ...(page && { page_url: c.cleanUrl, page_title: c.title }) };
+      const rec = feedbackRecord(p, { id, pageKey: c.pageKey, documentId: c.documentId, origin: location.origin, now: new Date().toISOString() });
+      const r = (await call('/api/notes', { project, notes: [{ ...rec, app, data }] })).results?.[0];
+      if (!OK.includes(r?.result)) throw { code: r?.result || 'refused', field: r?.field };
+      return { id, result: r.result };
+    },
+  });
 
   // Changes a local note after a hub answer. It reads the note again, so an edit made during the request stays.
   // `updatedAt` does not change.
@@ -175,7 +195,7 @@ export default async function init(Pinz, hooks) {
     const date = new Date(n.received_at);
     const label = text(n.target?.label) || text(n.target?.tag);
     return h('li', { class: 'note', 'data-id': n.id, tabindex: '-1' },
-      h('div', { class: 'meta' }, h('b', {}, text(n.author)), ' · ', isNaN(date) ? '' : date.toLocaleDateString(lang()), ' · ', t(n.status === 'resolved' ? 'resolved' : 'open')),
+      h('div', { class: 'meta' }, h('b', {}, text(n.author)), ' · ', isNaN(date) ? '' : date.toLocaleDateString(lang()), ' · ', t(['resolved', 'accepted', 'rejected'].includes(n.status) ? n.status : 'open'), text(n.reason) && ': ' + n.reason),
       h('div', { class: 'meta' }, kind === 'element' && label ? `${t('element')}: ${label}` : t(kind),
         kind !== 'site' && href && [' · ', h('a', { href }, text(n.title) || new URL(href).pathname)]),
       text(n.quote) && h('p', { class: 'q' }, `“${n.quote}”`),
@@ -233,8 +253,11 @@ export default async function init(Pinz, hooks) {
     hooks.pins(() => (pinKey === pageKey() ? pins : []));
   }
 
+  let role = 'member';
   try {
-    me = text((await call(`/api/me?project=${encodeURIComponent(project)}`)).name);
+    const d = await call(`/api/me?project=${encodeURIComponent(project)}`);
+    me = text(d.name);
+    role = text(d.role) || role;
   } catch { return; } // no session, or the hub is down: the page works as for a visitor
   if (!me) return;
   Pinz.shell.root.append(h('style', {}, '[aria-pressed=true]{color:var(--fg);font-weight:600}.q{margin:6px 0;padding:2px 8px;border-left:3px solid var(--bd);color:var(--mut);white-space:pre-wrap;word-break:break-word}.meta a{color:var(--ac)}'));
@@ -244,6 +267,7 @@ export default async function init(Pinz, hooks) {
   hooks.member(member());
   addEventListener('pinz:navigate', () => { view.msg = ''; loadPins(); });
   loadPins();
+  publish(hostApi(role));
   // Show the new tab now, but do not redraw a form while the visitor types in it.
   const focus = Pinz.shell.root.getRootNode().activeElement;
   if (!focus || !/^(INPUT|TEXTAREA)$/.test(focus.tagName)) hooks.redraw();
