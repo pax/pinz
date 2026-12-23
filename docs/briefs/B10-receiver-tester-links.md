@@ -1,6 +1,6 @@
 # B10 — Receiver with personal tester links (proposal)
 
-Status: **captured as a suggestion for later** (owner, 2026-12-22). Nothing is built. The owner uses the token system of fomo-gobbler on evenimente.dordeduca.ro and on sibling `*.dordeduca.ro` projects, not Pinz.
+Status: **replaced by `B11-members-hub.md`** (2026-12-23). Before that: captured as a suggestion for later (owner, 2026-12-22). Nothing is built. The owner uses the token system of fomo-gobbler on evenimente.dordeduca.ro and on sibling `*.dordeduca.ro` projects, not Pinz.
 Source: an idea of the owner, relayed by the session `fomo-local-2212`. That session proposed the feedback back end of fomo-gobbler as the server part of Pinz.
 
 ## Recommendation
