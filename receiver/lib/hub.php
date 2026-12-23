@@ -2,6 +2,7 @@
 // Members hub (brief B11): personal links (/k/<token>), sessions and the shared board API.
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/proof.php';
 
 const PINZ_HUB_MAX_BODY = 262144;
 const PINZ_HUB_MAX_NOTES = 50;
@@ -9,6 +10,10 @@ const PINZ_SESSION_SECS = 180 * 86400;
 const PINZ_TARGET_KEYS = ['pinzId', 'domId', 'selector', 'container', 'tag', 'label', 'href', 'table'];
 const PINZ_NOTE_MAX = ['page_key' => 2000, 'document_id' => 2500, 'clean_url' => 2000, 'title' => 1000,
     'version' => 100, 'note' => 5000, 'quote' => 2000];
+const PINZ_DATA_MAX = 8192;      // bytes of the `data` object as JSON
+const PINZ_EXPORT_PAGE = 500;
+const PINZ_KEY_MIN = 32;         // a shorter secret in the config counts as missing
+const PINZ_ROLES = ['member', 'editor'];
 
 function pinz_handle_hub(): never
 {
@@ -113,6 +118,7 @@ function pinz_hub_api(array $f, string $path): never
 {
     header('Vary: Origin');
     header('Cache-Control: no-store');
+    if ($path === '/api/export' || $path === '/api/notes/status') pinz_hub_machine($f, $path);
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     // Projects that own the origin. An empty, "null" or unlisted origin owns none.
@@ -131,7 +137,7 @@ function pinz_hub_api(array $f, string $path): never
         exit;
     }
 
-    $routes = ['/api/me' => ['GET'], '/api/notes' => ['GET', 'POST'],
+    $routes = ['/api/me' => ['GET'], '/api/proof' => ['GET'], '/api/notes' => ['GET', 'POST'],
         '/api/notes/withdraw' => ['POST'], '/api/logout' => ['POST']];
     if (!isset($routes[$path])) pinz_json(404, ['error' => 'not_found']);
     if (!in_array($method, $routes[$path], true)) {
@@ -162,7 +168,15 @@ function pinz_hub_api(array $f, string $path): never
     $project = $method === 'POST' ? ($in->project ?? null) : ($_GET['project'] ?? null);
     if (!in_array($project, $owned, true)) pinz_json(403, ['error' => 'wrong_project']);
 
-    if ($path === '/api/me') pinz_json(200, ['name' => $me['name']]);
+    if ($path === '/api/me') pinz_json(200, ['name' => $me['name'], 'role' => pinz_role($db, (int) $me['id'], $project)]);
+    if ($path === '/api/proof') {
+        $secret = pinz_hub_key($f, $project, 'proof');
+        if ($secret === '') pinz_json(503, ['error' => 'not_configured']);
+        $exp = time() + PINZ_PROOF_SECS;
+        pinz_json(200, ['proof' => pinz_proof_make(['id' => (int) $me['id'], 'name' => $me['name'],
+            'role' => pinz_role($db, (int) $me['id'], $project), 'project' => $project, 'exp' => $exp], $secret),
+            'expires_at' => gmdate('Y-m-d\TH:i:s\Z', $exp)]);
+    }
     if ($path === '/api/notes/withdraw') pinz_hub_withdraw($db, (int) $me['id'], $project, $in->id ?? null);
     if ($method === 'GET') pinz_hub_board($db, (int) $me['id'], $project);
 
@@ -174,6 +188,81 @@ function pinz_hub_api(array $f, string $path): never
         $results[] = pinz_hub_save($db, $f, (int) $me['id'], $project, $n);
     }
     pinz_json(200, ['results' => $results]);
+}
+
+function pinz_role(PDO $db, int $member, string $project): string
+{
+    $q = $db->prepare('SELECT role FROM roles WHERE member_id = ? AND project = ?');
+    $q->execute([$member, $project]);
+    $role = $q->fetchColumn();
+    $q->closeCursor();
+    return in_array($role, PINZ_ROLES, true) ? $role : 'member';
+}
+
+// A secret of a project from the config ('export' or 'proof'). '' when it is missing or too short.
+function pinz_hub_key(array $f, string $project, string $kind): string
+{
+    $key = $f['keys'][$project][$kind] ?? '';
+    return is_string($key) && strlen($key) >= PINZ_KEY_MIN ? $key : '';
+}
+
+// --- Server scripts of a project: the export and the status. A secret header, no session and no CORS headers. ---
+
+function pinz_hub_machine(array $f, string $path): never
+{
+    $allow = $path === '/api/export' ? 'GET' : 'POST';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== $allow) pinz_json(405, ['error' => 'method_not_allowed'], ["Allow: $allow"]);
+    $in = $allow === 'POST' ? pinz_hub_body() : null;
+    $project = $in ? ($in->project ?? null) : ($_GET['project'] ?? null);
+    // One answer for an unknown project, a missing secret and a wrong secret.
+    $key = is_string($project) && isset($f['projects'][$project]) ? pinz_hub_key($f, $project, 'export') : '';
+    $given = hash_equals(hash('sha256', $key), hash('sha256', (string) ($_SERVER['HTTP_X_PINZ_KEY'] ?? '')));
+    if ($key === '' || !$given) pinz_json(403, ['error' => 'bad_key']);
+    if ($in) pinz_hub_status(pinz_db(), $project, $in);
+    pinz_hub_export(pinz_db(), $project);
+}
+
+// Records in the order of their last change. `since` is the `next` value of the last answer.
+function pinz_hub_export(PDO $db, string $project): never
+{
+    $since = $_GET['since'] ?? '0';
+    if (!is_string($since) || !preg_match('/^\d{1,15}$/D', $since)) pinz_json(422, ['error' => 'invalid', 'field' => 'since']);
+    // A revoked member has no rights any more, so the role is "member" again.
+    $q = $db->prepare("SELECT n.*, m.name AS author,
+        CASE WHEN m.revoked_at IS NULL THEN COALESCE(r.role, 'member') ELSE 'member' END AS role
+        FROM notes n JOIN members m ON m.id = n.member_id
+        LEFT JOIN roles r ON r.member_id = n.member_id AND r.project = n.project
+        WHERE n.project = ? AND n.rev > ? ORDER BY n.rev LIMIT " . (PINZ_EXPORT_PAGE + 1));
+    $q->execute([$project, (int) $since]);
+    $rows = $q->fetchAll();
+    $more = count($rows) > PINZ_EXPORT_PAGE;
+    $rows = array_slice($rows, 0, PINZ_EXPORT_PAGE);
+    $records = array_map(fn($r) => pinz_note_out($r) + ['member_id' => (int) $r['member_id'], 'role' => $r['role'],
+        'withdrawn_at' => $r['withdrawn_at']], $rows);
+    pinz_json(200, ['project' => $project, 'records' => $records,
+        'next' => $rows ? (int) end($rows)['rev'] : (int) $since, 'more' => $more]);
+}
+
+function pinz_hub_status(PDO $db, string $project, stdClass $in): never
+{
+    $id = $in->id ?? null;
+    $status = $in->status ?? null;
+    $reason = $in->reason ?? '';
+    if (!is_string($id)) pinz_json(422, ['error' => 'invalid', 'field' => 'id']);
+    if (!in_array($status, ['open', 'accepted', 'rejected'], true)) pinz_json(422, ['error' => 'invalid', 'field' => 'status']);
+    if (!is_string($reason)) pinz_json(422, ['error' => 'invalid_type', 'field' => 'reason']);
+    if (mb_strlen($reason) > 500) pinz_json(422, ['error' => 'too_long', 'field' => 'reason']);
+    // An identical repeat changes nothing, so the note does not come back in the next export.
+    $q = $db->prepare('UPDATE notes SET status = ?, reason = ?
+        WHERE id = ? AND project = ? AND withdrawn_at IS NULL AND (status <> ? OR reason <> ?)');
+    $q->execute([$status, $reason, $id, $project, $status, $reason]);
+    if ($q->rowCount() > 0) pinz_json(200, ['result' => 'updated']);
+    $q = $db->prepare('SELECT withdrawn_at IS NOT NULL FROM notes WHERE id = ? AND project = ?');
+    $q->execute([$id, $project]);
+    $gone = $q->fetchColumn();
+    if ($gone === false) pinz_json(404, ['error' => 'not_found']);
+    if ($gone) pinz_json(410, ['error' => 'withdrawn']);
+    pinz_json(200, ['result' => 'unchanged']);
 }
 
 // The JSON body as objects, so that {} and [] in a highlight stay different.
@@ -215,6 +304,13 @@ function pinz_hub_check(stdClass $n, array $origins): array
     }
     if (!pinz_url_on($row['clean_url'], $origins)) return ['invalid', 'clean_url'];
 
+    $app = $n->app ?? '';
+    if (!is_string($app)) return ['invalid_type', 'app'];
+    if ($app !== '' && !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $app)) return ['invalid', 'app'];
+    $row['app'] = $app;
+    $data = $n->data ?? null;
+    if ($data !== null && !$data instanceof stdClass) return ['invalid_type', 'data'];
+
     $target = $n->target ?? null;
     if ($target !== null) {
         if (!$target instanceof stdClass) return ['invalid_type', 'target'];
@@ -225,10 +321,11 @@ function pinz_hub_check(stdClass $n, array $origins): array
     }
     $highlight = $n->highlight ?? null;
     if ($highlight !== null && !$highlight instanceof stdClass) return ['invalid_type', 'highlight'];
-    foreach (['target' => $target, 'highlight' => $highlight] as $key => $v) {
+    foreach (['target' => $target, 'highlight' => $highlight, 'data' => $data] as $key => $v) {
         $json = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) return ['invalid', $key];
         if ($key === 'highlight' && strlen($json) > 16384) return ['too_long', $key];
+        if ($key === 'data' && strlen($json) > PINZ_DATA_MAX) return ['too_long', $key];
         $row[$key] = $json;
     }
     foreach (['created_at', 'updated_at'] as $key) {
@@ -294,7 +391,7 @@ function pinz_hub_save(PDO $db, array $f, int $member, string $project, mixed $n
 function pinz_note_erase_sql(): string
 {
     return "UPDATE notes SET page_key = '', document_id = '', clean_url = '', title = '', version = '',
-        note = '', quote = '', target = 'null', highlight = 'null', withdrawn_at = ? WHERE withdrawn_at IS NULL";
+        note = '', quote = '', target = 'null', highlight = 'null', app = '', data = 'null', reason = '', withdrawn_at = ? WHERE withdrawn_at IS NULL";
 }
 
 function pinz_hub_withdraw(PDO $db, int $member, string $project, mixed $id): never
@@ -310,6 +407,16 @@ function pinz_hub_withdraw(PDO $db, int $member, string $project, mixed $id): ne
     pinz_json(200, ['result' => 'withdrawn']);
 }
 
+// The public fields of a note. An explicit list: no member id, no token, no session value can leave the hub.
+function pinz_note_out(array $r): array
+{
+    $note = [];
+    foreach (['id', 'kind', 'page_key', 'document_id', 'clean_url', 'title', 'version', 'note', 'quote', 'app'] as $k) $note[$k] = $r[$k];
+    foreach (['target', 'highlight', 'data'] as $k) $note[$k] = json_decode($r[$k]);
+    foreach (['created_at', 'updated_at', 'author', 'status', 'reason', 'received_at'] as $k) $note[$k] = $r[$k];
+    return $note;
+}
+
 function pinz_hub_board(PDO $db, int $member, string $project): never
 {
     $sql = "SELECT n.*, m.name AS author FROM notes n JOIN members m ON m.id = n.member_id
@@ -323,15 +430,6 @@ function pinz_hub_board(PDO $db, int $member, string $project): never
     $q = $db->prepare($sql . ' ORDER BY n.received_at DESC, n.seq DESC LIMIT 500');
     $q->execute($args);
     $notes = [];
-    foreach ($q as $r) {
-        // An explicit list: no member id, no token, no session value can leave the hub.
-        $note = [];
-        foreach (['id', 'kind', 'page_key', 'document_id', 'clean_url', 'title', 'version', 'note', 'quote'] as $k) $note[$k] = $r[$k];
-        $note['target'] = json_decode($r['target']);
-        $note['highlight'] = json_decode($r['highlight']);
-        foreach (['created_at', 'updated_at', 'author', 'status', 'received_at'] as $k) $note[$k] = $r[$k];
-        $note['mine'] = (int) $r['member_id'] === $member;
-        $notes[] = $note;
-    }
+    foreach ($q as $r) $notes[] = pinz_note_out($r) + ['mine' => (int) $r['member_id'] === $member];
     pinz_json(200, ['notes' => $notes]);
 }

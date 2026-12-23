@@ -43,7 +43,8 @@ function pinz_owner_notes(string $user, string $method, string $path): never
     $projects = array_map('strval', array_keys(pinz_family()['projects']));
     $src = $method === 'POST' ? $_POST : $_GET;
     $status = $src[$method === 'POST' ? 'status_filter' : 'status'] ?? 'open';
-    if (!in_array($status, ['open', 'resolved', 'all'], true)) $status = 'open';
+    $statuses = ['open', 'resolved', 'accepted', 'rejected', 'all'];
+    if (!in_array($status, $statuses, true)) $status = 'open';
     $project = $src['project'] ?? '';
     if (!in_array($project, $projects, true)) $project = '';
     $filters = ['view' => 'notes', 'status' => $status, 'project' => $project];
@@ -56,7 +57,7 @@ function pinz_owner_notes(string $user, string $method, string $path): never
         if (($_POST['action'] ?? '') === 'delete') {
             $db->prepare(pinz_note_erase_sql() . ' AND id = ?')->execute([pinz_now(), $id]);
         } elseif (in_array($new, ['open', 'resolved'], true)) {
-            $db->prepare('UPDATE notes SET status = ? WHERE id = ?')->execute([$new, $id]);
+            $db->prepare("UPDATE notes SET status = ?, reason = '' WHERE id = ?")->execute([$new, $id]);
         } else {
             pinz_owner_bad();
         }
@@ -76,7 +77,7 @@ function pinz_owner_notes(string $user, string $method, string $path): never
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="pinz-notes.csv"');
         $head = ['id', 'received_at', 'created_at', 'updated_at', 'status', 'visibility', 'project', 'author', 'kind',
-            'page_key', 'clean_url', 'title', 'version', 'note', 'quote', 'target', 'highlight'];
+            'page_key', 'clean_url', 'title', 'version', 'note', 'quote', 'target', 'highlight', 'app', 'data', 'reason'];
         $rows = (function () use ($q, $head) {
             foreach ($q as $r) yield array_map(fn($k) => $r[$k], $head);
         })();
@@ -92,7 +93,7 @@ function pinz_owner_notes(string $user, string $method, string $path): never
 <h1>Shared notes</h1>
 <form class="f" method="get" action="<?= pinz_h($cfg['inbox_url']) ?>">
 <input type="hidden" name="view" value="notes">
-<select name="status" aria-label="Status"><?php foreach (['open', 'resolved', 'all'] as $s): ?>
+<select name="status" aria-label="Status"><?php foreach ($statuses as $s): ?>
 <option value="<?= $s ?>"<?= $status === $s ? ' selected' : '' ?>><?= $s ?></option><?php endforeach ?></select>
 <select name="project" aria-label="Project"><option value="">all projects</option><?php foreach ($projects as $p): ?>
 <option value="<?= pinz_h($p) ?>"<?= $project === $p ? ' selected' : '' ?>><?= pinz_h($p) ?></option><?php endforeach ?></select>
@@ -104,12 +105,13 @@ function pinz_owner_notes(string $user, string $method, string $path): never
     $t = json_decode($r['target'], true);
     $post = ['csrf' => $csrf, 'view' => 'notes', 'id' => $r['id'], 'status_filter' => $status, 'project' => $project]; ?>
 <article class="item <?= pinz_h($r['status']) ?>">
-<div class="meta"><strong><?= pinz_h($r['author']) ?></strong> · <?= pinz_h($r['received_at']) ?> · <?= pinz_h($r['kind']) ?> · <?= pinz_h($r['project']) ?> · <strong><?= pinz_h($r['status']) ?></strong></div>
+<div class="meta"><strong><?= pinz_h($r['author']) ?></strong> · <?= pinz_h($r['received_at']) ?> · <?= pinz_h($r['kind']) ?> · <?= pinz_h($r['project']) ?> · <strong><?= pinz_h($r['status']) ?></strong><?= $r['reason'] !== '' ? ': ' . pinz_h($r['reason']) : '' ?></div>
 <div class="meta">Page: <a href="<?= pinz_h($r['clean_url']) ?>" rel="noopener noreferrer"><?= pinz_h($r['title'] !== '' ? $r['title'] : $r['clean_url']) ?></a>
 <?= pinz_h($r['clean_url']) ?><?= $r['version'] !== '' ? ' · version ' . pinz_h($r['version']) : '' ?></div>
 <div class="msg"><?= pinz_h($r['note']) ?></div>
 <?php if ($r['quote'] !== ''): ?><blockquote><?= pinz_h($r['quote']) ?></blockquote><?php endif ?>
 <?php if ($t): ?><div class="meta">Element: &lt;<?= pinz_h($t['tag'] ?? '') ?>&gt; <?= pinz_h($t['label'] ?? '') ?> · <code><?= pinz_h($t['selector'] ?? '') ?></code></div><?php endif ?>
+<?php if ($r['app'] !== '' || $r['data'] !== 'null'): ?><div class="meta">Data: <?= pinz_h($r['app']) ?> <code><?= pinz_h($r['data']) ?></code></div><?php endif ?>
 <?php pinz_owner_button($r['status'] === 'open' ? 'Mark resolved' : 'Reopen', $post + ['status' => $r['status'] === 'open' ? 'resolved' : 'open']) ?>
 <details style="display:inline-block"><summary>Delete</summary><?php pinz_owner_button('Delete this note', $post + ['action' => 'delete']) ?></details>
 </article>
@@ -117,6 +119,11 @@ function pinz_owner_notes(string $user, string $method, string $path): never
 </body></html>
 <?php
     exit;
+}
+
+function pinz_member_name_ok(string $name): bool
+{
+    return mb_check_encoding($name, 'UTF-8') && $name !== '' && mb_strlen($name) <= 60 && !preg_match('/[\x00-\x1f\x7f]/', $name);
 }
 
 function pinz_owner_members(string $user, string $method): never
@@ -133,10 +140,22 @@ function pinz_owner_members(string $user, string $method): never
         $url = $f['hub_origin'] . '/k/' . $token;
         if ($action === 'add') {
             $name = is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '';
-            if (!mb_check_encoding($name, 'UTF-8') || $name === '' || mb_strlen($name) > 60 || preg_match('/[\x00-\x1f\x7f]/', $name)) pinz_owner_bad();
+            if (!pinz_member_name_ok($name)) pinz_owner_bad();
             $db->prepare('INSERT INTO members (name, token_hash, created_at) VALUES (?,?,?)')
                 ->execute([$name, hash('sha256', $token), pinz_now()]);
             $link = [$name, $url];
+        } elseif ($action === 'role' && $id !== false) {
+            $project = $_POST['project'] ?? null;
+            $role = $_POST['role'] ?? null;
+            $q = $db->prepare('SELECT 1 FROM members WHERE id = ?');
+            $q->execute([$id]);
+            $known = $q->fetchColumn();
+            $q->closeCursor();
+            if (!$known || !is_string($project) || !isset($f['projects'][$project]) || !in_array($role, PINZ_ROLES, true)) pinz_owner_bad();
+            $db->prepare('INSERT INTO roles (member_id, project, role) VALUES (?,?,?)
+                ON CONFLICT (member_id, project) DO UPDATE SET role = excluded.role')->execute([$id, $project, $role]);
+            header('Location: ' . $cfg['inbox_url'] . '?view=members', true, 303);
+            exit;
         } elseif (($action === 'link' || $action === 'revoke') && $id !== false) {
             $q = $db->prepare('SELECT name FROM members WHERE id = ?');
             $q->execute([$id]);
@@ -185,13 +204,19 @@ function pinz_owner_members(string $user, string $method): never
 <input name="name" maxlength="60" required placeholder="Display name" aria-label="Display name">
 <button>Add member</button>
 </form>
-<p class="meta">All members see the display name. "New link" stops the old link and ends the sessions. "Revoke" also ends the sessions. Both keep the notes.</p>
+<p class="meta">All members see the display name. "New link" stops the old link and ends the sessions. "Revoke" also ends the sessions. Both keep the notes and the roles. An editor has more rights in the project that uses roles; Pinz itself treats all members the same.</p>
 <?php foreach ($members as $m):
     $post = ['csrf' => $csrf, 'view' => 'members', 'id' => $m['id']]; ?>
 <article class="item <?= $m['revoked_at'] === null ? '' : 'resolved' ?>">
 <div><strong><?= pinz_h($m['name']) ?></strong> <span class="meta">· added <?= pinz_h($m['created_at']) ?> · notes: <?= (int) $m['notes'] ?><?= $m['revoked_at'] === null ? '' : ' · revoked ' . pinz_h($m['revoked_at']) ?></span></div>
 <?php pinz_owner_button('New link', $post + ['action' => 'link']) ?>
 <?php if ($m['revoked_at'] === null) pinz_owner_button('Revoke', $post + ['action' => 'revoke']) ?>
+<?php foreach (array_map('strval', array_keys($f['projects'])) as $p):
+    $role = pinz_role($db, (int) $m['id'], $p);
+    $next = $role === 'editor' ? 'member' : 'editor'; ?>
+<div class="meta"><?= pinz_h($p) ?>: <strong><?= pinz_h($role) ?></strong>
+<?php pinz_owner_button("Make $next", $post + ['action' => 'role', 'project' => $p, 'role' => $next]) ?></div>
+<?php endforeach ?>
 </article>
 <?php endforeach ?>
 </body></html>

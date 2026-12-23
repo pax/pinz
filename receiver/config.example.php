@@ -25,5 +25,12 @@ return [
     //     'hub_origin' => 'https://pinz.dordeduca.ro',
     //     'dev' => false,          // true only for local HTTP; the hub refuses it on HTTPS
     //     'notes_per_hour' => 300, // new notes for each member
+    //     // Optional secrets of a project, 32 characters or more: php -r 'echo bin2hex(random_bytes(32));'
+    //     'keys' => [
+    //         'evenimente' => [
+    //             'export' => '', // header X-Pinz-Key of /api/export and /api/notes/status
+    //             'proof' => '',  // signs /api/proof; the PHP code of the project checks with it
+    //         ],
+    //     ],
     // ],
 ];

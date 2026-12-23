@@ -30,7 +30,7 @@ function pinz_family(): ?array
 {
     $f = pinz_config()['family'];
     if (empty($f['projects'])) return null;
-    $f += ['cookie_domain' => '', 'hub_origin' => '', 'dev' => false, 'notes_per_hour' => 300];
+    $f += ['cookie_domain' => '', 'hub_origin' => '', 'dev' => false, 'notes_per_hour' => 300, 'keys' => []];
     $f['projects'] = array_map(fn($list) => array_map(fn($o) => rtrim($o, '/'), (array) $list), $f['projects']);
     $f['hub_origin'] = rtrim($f['hub_origin'], '/');
     $f['dev'] = $f['dev'] === true;
@@ -67,11 +67,11 @@ function pinz_db(): PDO
     return $db;
 }
 
-// Upgrades the database to version 2. The write lock lets only one request upgrade at a time.
+// Upgrades the database to version 3. The write lock lets only one request upgrade at a time.
 function pinz_migrate(PDO $db): void
 {
     $version = fn(): int => (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version() >= 2) return;
+    if ($version() >= 3) return;
     $db->exec('BEGIN IMMEDIATE');
     if ($version() < 1) {
         $db->exec('CREATE TABLE IF NOT EXISTS submissions (
@@ -139,6 +139,28 @@ function pinz_migrate(PDO $db): void
         $db->exec('CREATE INDEX idx_notes_member ON notes (member_id, received_at)');
         $db->exec('CREATE INDEX idx_sessions_member ON sessions (member_id)');
         $db->exec('PRAGMA user_version=2');
+    }
+    if ($version() < 3) {
+        $db->exec("ALTER TABLE notes ADD COLUMN app TEXT NOT NULL DEFAULT ''");
+        $db->exec("ALTER TABLE notes ADD COLUMN data TEXT NOT NULL DEFAULT 'null'");
+        $db->exec("ALTER TABLE notes ADD COLUMN reason TEXT NOT NULL DEFAULT ''");
+        // rev is the cursor of the machine export: each change of a note gives it the next number.
+        // Triggers set it, so no write statement can forget it (also not the code of version 2 after a rollback).
+        $db->exec('ALTER TABLE notes ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
+        $db->exec('UPDATE notes SET rev = seq');
+        $db->exec('CREATE INDEX idx_notes_rev ON notes (rev)');
+        $db->exec('CREATE TRIGGER notes_rev_insert AFTER INSERT ON notes BEGIN
+            UPDATE notes SET rev = (SELECT MAX(rev) + 1 FROM notes) WHERE seq = NEW.seq; END');
+        $db->exec('CREATE TRIGGER notes_rev_update AFTER UPDATE OF updated_at, status, reason, withdrawn_at ON notes BEGIN
+            UPDATE notes SET rev = (SELECT MAX(rev) + 1 FROM notes) WHERE seq = NEW.seq; END');
+        // A member without a row has the role "member".
+        $db->exec('CREATE TABLE roles (
+            member_id INTEGER NOT NULL,
+            project TEXT NOT NULL,
+            role TEXT NOT NULL,
+            PRIMARY KEY (member_id, project)
+        )');
+        $db->exec('PRAGMA user_version=3');
     }
     $db->exec('COMMIT');
 }

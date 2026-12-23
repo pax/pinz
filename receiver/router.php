@@ -1,12 +1,12 @@
 <?php
 // Router for `php -S 127.0.0.1:8787 -t demo receiver/router.php` (run from the repository root).
 // /pinz/api/submit and /pinz/inbox/* -> receiver/public; /pinz/*.js|css and /pinz/licenses/* -> dist/;
-// /api/{me,notes,notes/withdraw,logout} and /k/<token> -> the members hub;
+// /api/* and /k/<token> -> the members hub;
 // everything else -> the document root (return false).
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
 $root = __DIR__;
 
-if (preg_match('#^/(?:api/(?:me|notes|notes/withdraw|logout)|k/[^/]*)$#', $path)) {
+if (preg_match('#^/(?:api/[a-z/]+|k/[^/]*)$#', $path)) {
     require $root . '/public/hub.php';
     return true;
 }

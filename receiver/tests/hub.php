@@ -127,10 +127,10 @@ $old->exec('CREATE TABLE submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, subm
 $old = null;
 $up = start_server('upgrade');
 [$st, , $html] = req('GET', $up['origin'] . '/pinz/inbox/', $auth);
-check('version 1 database upgrades to 2 and keeps its rows', $st === 200 && str_contains($html, 'Before upgrade')
-    && (int) sql($up, 'PRAGMA user_version') === 2 && (int) sql($up, 'SELECT COUNT(*) FROM notes') === 0, "$st");
-check('new database gets version 2 with all tables', (int) sql($s, 'PRAGMA user_version') === 2
-    && (int) sql($s, "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('submissions','members','sessions','notes')") === 4);
+check('version 1 database upgrades to 3 and keeps its rows', $st === 200 && str_contains($html, 'Before upgrade')
+    && (int) sql($up, 'PRAGMA user_version') === 3 && (int) sql($up, 'SELECT COUNT(*) FROM notes') === 0, "$st");
+check('new database gets version 3 with all tables', (int) sql($s, 'PRAGMA user_version') === 3
+    && (int) sql($s, "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('submissions','members','sessions','notes','roles')") === 5);
 
 [$st] = req('GET', $s['origin'] . '/api/me', ['Origin: ' . SITE_A, 'X-Pinz: 1']);
 check('API answers 404 without a family config', $st === 404, (string) $st);
@@ -206,7 +206,7 @@ check('preflight from a listed origin works without a session', $st === 204 && (
 [$st, $h] = req('OPTIONS', $hub['origin'] . '/api/notes', ['Origin: https://evil.example']);
 check('preflight from an unlisted origin is refused without CORS headers', $st === 403 && !isset($h['access-control-allow-origin']), (string) $st);
 [$st, $d, $h] = api($hub, 'GET', '/api/me?project=alpha', $a);
-check('/api/me returns only the name, with CORS headers', $st === 200 && $d === ['name' => 'Ana <b>']
+check('/api/me returns only the name and the role, with CORS headers', $st === 200 && $d === ['name' => 'Ana <b>', 'role' => 'member']
     && ($h['access-control-allow-origin'] ?? '') === SITE_A && ($h['access-control-allow-credentials'] ?? '') === 'true'
     && ($h['vary'] ?? '') === 'Origin', "$st " . json_encode($d));
 foreach (['missing' => null, '"null"' => 'null', 'unlisted' => 'https://evil.example', 'prefix trick' => SITE_B . '.evil.com',
@@ -285,8 +285,8 @@ check('non-JSON content type returns 415 (API)', $st === 415, (string) $st);
 $all = board($hub, $b);
 $keys = array_keys($all['note-elem-0001']);
 sort($keys);
-$want = ['author', 'clean_url', 'created_at', 'document_id', 'highlight', 'id', 'kind', 'mine', 'note', 'page_key', 'quote',
-    'received_at', 'status', 'target', 'title', 'updated_at', 'version'];
+$want = ['app', 'author', 'clean_url', 'created_at', 'data', 'document_id', 'highlight', 'id', 'kind', 'mine', 'note', 'page_key', 'quote',
+    'reason', 'received_at', 'status', 'target', 'title', 'updated_at', 'version'];
 check('board returns exactly the documented fields', $keys === $want, implode(',', $keys));
 check('board returns no token, session or IP', !str_contains($json, $tokA) && !str_contains($json, hash('sha256', $tokA))
     && !str_contains($json, $sid) && !str_contains($json, 'member_id') && !str_contains($json, 'ip_hash'));
@@ -398,7 +398,7 @@ foreach (range(1, 6) as $i) $pool[] = start_server("par$i", $cfg);
 // First requests of all servers at the same time, on a database that does not exist yet.
 $codes = parallel(array_map(fn($p) => [$p, ['Origin: ' . SITE_A, 'X-Pinz: 1'], '{}'], $pool));
 check('parallel first requests create the database once', count(array_filter($codes, fn($c) => str_contains($c, 'unauthorized'))) === 6
-    && (int) sql($pool[0], 'PRAGMA user_version') === 2, implode(' ', $codes));
+    && (int) sql($pool[0], 'PRAGMA user_version') === 3, implode(' ', $codes));
 $m = login($pool[0], add_member($pool[0], 'Par'));
 $ok = true;
 $detail = '';
@@ -426,3 +426,5 @@ check('dev mode refuses a forwarded HTTPS request', $st === 503 && !$c, (string)
 $dev2 = start_server('dev2', ['family' => ['dev' => true] + $family]); // hub_origin is https
 [$st, , , $c] = reqc('GET', $dev2['origin'] . '/k/' . str_repeat('0', 64));
 check('dev mode refuses an https hub_origin', $st === 503 && !$c, (string) $st);
+
+require __DIR__ . '/records.php';
