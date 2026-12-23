@@ -281,3 +281,19 @@
 ### 2026-12-09 — Release v1.0.1 (badge position)
 
 **Done:** `npm run release -- 1.0.1`: 41 unit and 94 e2e tests pass. `main` and tag `v1.0.1` pushed (owner's yes). Purge of `@1`: `finished`. `@1/dist/pinz.js` gives `x-jsd-version: 1.0.1`, body identical to `dist/pinz.js`. First patch release through `@1`: no site changed anything.
+
+### 2026-12-23 — B11 members hub, local (design and review: Opus; build: Sonnet)
+
+**Done:** Brief B11 from the owner's four answers. Hub server in `receiver/` (personal links, sessions, shared board, members page, notes inbox). Widget part in the lazy file `pinz-members.js` (**Shared** tab, **Send my notes**, pins, withdraw, forget me). Spec D15, README and receiver README. The reviewer ran all suites again: receiver 164/164, `npm test` 50/50, e2e 121 passed and 2 skipped (extension, Chromium only). Gzip -9: `pinz.js` 13,429 → 13,741 B (budget 14,000), `pinz-members.js` 4,741 B. Not released, not installed.
+
+**Hard:**
+- An open SQLite read cursor made a parallel write fail at once with `database is locked`; the busy timeout did not apply. Parallel first requests on a new database failed on the change to WAL. The parallel tests found both; both are fixed.
+- Wrong turn: B10 proposed to change the meaning of `data-endpoint`. That breaks the 1.x promise. B11 adds `data-members`.
+- Wrong number: B10 gave 12,075 B for `pinz.js`. The measured size was 13,430 B, already over the 12 kB budget.
+
+**Decided:**
+- All sent notes are open to all members (owner). A `visibility` column allows roles or confirmation later. Cost: no private message to the owner through the hub.
+- Host-only session cookie on the hub, plus a readable marker cookie on the family domain. Alternative: a token in `localStorage`; cost: each script of the page can read it.
+- Members see display names, not codes. Cost: the hub holds names; the owner chooses them.
+- A withdrawn or deleted note never comes back. Cost: to publish it again, the author writes a new note.
+- Assumed, not verified: `pdo_sqlite` and WAL on DreamHost, PHP 8.1, and the cookies on real HTTPS sites (S0).

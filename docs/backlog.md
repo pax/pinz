@@ -27,8 +27,12 @@
 
 - [ ] B6 follow-ups: several notes on one element show one pin (it opens the first note). A pin for an element inside a scroll container stays visible when the element scrolls out of its container. Markers and pins are not tested with `data-markers="false"` in e2e.
 
-- [~] (pinz-2212, 2026-12-23, worktree branch) B11 — Members hub for `*.dordeduca.ro`: personal links, **Send my notes**, shared board (`docs/briefs/B11-members-hub.md`). S1 (server, local) first, then S2 (widget).
+- [x] B11 S1 to S3 — Members hub: server, widget and docs, local only (`docs/briefs/B11-members-hub.md`, report `docs/reports/B11-report.md`). Reviewed by Opus, 2026-12-23. Not released and not installed.
 - [ ] Waits for owner: B11 S0 — create `pinz.dordeduca.ro` on the shared host (DNS, HTTPS, PHP 8.1+), and allow the upload of a temporary probe that checks SQLite and the login cookie.
+- [ ] B11 S4 — after S0: install the hub on `pinz.dordeduca.ro`, release Pinz 1.1.0, add `data-members` to one site (upload and release need the owner's yes). Before it: tell members about the personal link in `docs/quick-guide.md`; update `docs/guide.md` and `docs/verification.md`.
+- [ ] B11 follow-up: **Send my notes** also sends private notes that the member marked as done; the board shows them as open. Decide after the first use.
+- [ ] Feedback form draws over another tab when the visitor changes the tab during a send (`src/ui/feedback.js`, `render`). Older than B11, found by the B11 build.
+- [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.
 - [ ] Later for B11: roles, notes that show only after a confirmation (owner, 2026-12-23), painted highlights of other members, replies or reactions.
 - [ ] Receiver and inbox (parked 2026-12-06 by owner decision; code in `receiver/`, e2e tests in `tests/e2e/parked/`). To resume: restore a PHP server script for `npm start` (removed `scripts/start.sh`), set `data-endpoint` on the demo pages, re-run the parked tests, check DreamHost (PHP 8.1+, `pdo_sqlite`, inbox password).
 - [ ] Check the Penciled toolbar and text selection on a real touch device and in real Safari (the e2e touch test covers only the Pinz form and picker).
