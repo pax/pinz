@@ -170,7 +170,7 @@ Check on the real host:
 
 Notes for the owner:
 - The token is part of the link path, so the access log of the hub records it. If a link leaks, use **Revoke** and then **New link**.
-- Back up the SQLite file. It holds the members, the sessions and the notes.
+- Back up the SQLite file. It holds the members, the sessions and the notes. `receiver/backup.sh` makes a daily copy and keeps 14: copy it to `~/pinz-private/` and add the cron line `17 3 * * * $HOME/pinz-private/backup.sh`.
 - The hub keeps the notes until you delete them.
 
 ## Behavior notes

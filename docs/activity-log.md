@@ -22,6 +22,7 @@
 - **Done:** Hub installed on `pinz.dordeduca.ro` (code, config and data in `~/pinz-private`, outside the web root) with the projects `evenimente` and `agenda`. The full member flow passed on the real site in three browser engines, with the new widget files swapped in inside the test browser. Test data removed. Release 1.1.0 (owner's yes): 50 unit tests, 121 e2e passed and 2 skipped, 164 server tests. `main` and the tag are pushed. `@1` gives 1.1.0, and all CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 4,740 B (gzip -9).
 - **Hard:** The first release run stopped on the known flaky shuffle test: the pin has no box for a moment, and the test read `null.x`. The test now polls again; 24 of 24 repeats passed.
 - **Decided:** `ExpiresActive Off` works on the host: only `no-store` remains. `Options -Indexes` hides the folder list. The password hash is in its own file, which `set-password.php` on the host writes, so the password never passes through a chat or git.
+- **Later the same day:** daily database backup by cron (03:17 host time, 14 copies, integrity check; one run by hand passed, the first cron run is not checked yet). Guide published to `gh-pages` (36c3c6c).
 
 ### 2026-12-23 — B11 S0: host and cookie test passed (Opus)
 

@@ -32,8 +32,8 @@
 - [x] B11 S4 — hub installed on `pinz.dordeduca.ro`, Pinz 1.1.0 released, 2026-12-23.
 - [ ] Waits for owner: set the password of the hub owner pages (`php ~/pinz-private/set-password.php` on the host). Until then the owner pages answer 503 and nobody can add members.
 - [ ] B11: `data-members` on `evenimente` and `agenda` (work and deploy in the fomo-gobbler repo). Then check the live board with a real member link.
-- [ ] Back up the hub database (`~/pinz-private/data/pinz.sqlite`) on a schedule. There is no backup yet.
-- [ ] The live guide (branch `gh-pages`) does not have the `data-members` lines of `site/index.html` yet. Publishing needs the owner's yes.
+- [x] Daily backup of the hub database on the host, 14 copies in `~/pinz-private/backup` (`receiver/backup.sh`, cron), 2026-12-23. The copies are on the same host only.
+- [x] The live guide (branch `gh-pages`) has the `data-members` lines, 2026-12-23.
 - [ ] B11 follow-up: **Send my notes** also sends private notes that the member marked as done; the board shows them as open. Decide after the first use.
 - [ ] Feedback form draws over another tab when the visitor changes the tab during a send (`src/ui/feedback.js`, `render`). Older than B11, found by the B11 build.
 - [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.
