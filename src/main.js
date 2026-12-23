@@ -100,12 +100,12 @@ function init() {
   ensureAnnotate();
 
   // Badge and element markers follow the items of this page.
-  let seq = 0;
+  let seq = 0, shared = () => []; // shared(): element notes of other members (D15)
   // Markers load (pinz-markers.js) only when the page has an element note.
   let mkP;
   const markers = () => (mkP ||= import(lazy('pinz-markers.js')).then((m) => m.start({
     layer: shell.shell.root.appendChild(h('div', { class: 'mk' })),
-    onPin: (it) => notes.showNote(it.id), request: () => update(), root: rootEl, t,
+    onPin: (it) => (it.open ? it.open() : notes.showNote(it.id)), request: () => update(), root: rootEl, t,
   })).catch((e) => { mkP = null; throw e; }));
   const update = async () => {
     const n = ++seq;
@@ -113,13 +113,19 @@ function init() {
       const items = await store.listItemsByPage(ctx.cfg.site, ctx.id.pageKey);
       if (n !== seq) return;
       shell.setBadge(items.filter((i) => i.status === 'open').length, items.length);
-      const els = items.filter((i) => i.kind === 'element');
+      // Private notes come first, so they win on the same element. A shared copy of a local note gets no second pin.
+      const els = items.filter((i) => i.kind === 'element').concat(shared().filter((s) => !items.some((i) => i.id === s.id)));
       if (hasSrc && ctx.cfg.markers && (els.length || mkP)) { const m = await markers(); if (n === seq) m.sync(els); }
     } catch {}
   };
   addEventListener('pinz:items', update);
   addEventListener('pinz:navigate', () => { mkP?.then((m) => m.watch()); update(); });
   update();
+  // Members hub (D15): only a browser with the marker cookie loads pinz-members.js and calls the hub.
+  if (ctx.cfg.members && hasSrc && document.cookie.split('; ').includes('pinz_m=1')) {
+    import(lazy('pinz-members.js')).then((m) => m.default(window.Pinz, { member: feedback.setMember, redraw: shell.refresh, pins: (fn) => { shared = fn; update(); } }))
+      .catch((e) => console.debug('Pinz: members not loaded', e));
+  }
   try { if (hasSrc && sessionStorage.getItem('pinz.focus')) loadList(); } catch {} // D7: a jump from another page is waiting
 }
 

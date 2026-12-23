@@ -10,6 +10,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 
 execFileSync('node', ['scripts/build.mjs', out], { stdio: 'inherit' }); // lazy files, chunks, penciled.css
 rmSync(`${out}/pinz.js`); // the embed bundle is not part of the extension
+rmSync(`${out}/pinz-members.js`); // the extension has no members hub
 const common = { bundle: true, minify: true, target: 'es2020', logLevel: 'info', format: 'iife', define: { __PINZ_VERSION__: JSON.stringify(version) } };
 await build({ ...common, entryPoints: { content: 'extension/content.js', background: 'extension/background.js' }, outdir: out });
 

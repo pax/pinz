@@ -13,8 +13,8 @@ const common = {
   banner: { js: `/*! Pinz v${version} | Apache-2.0 | https://github.com/pax/pinz */` },
 };
 await build({ ...common, entryPoints: ['src/main.js'], outfile: `${out}/pinz.js`, format: 'iife' });
-// Three lazy ESM entries; shared code goes to chunk-*.js (served from the same folder).
-await build({ ...common, entryPoints: { 'pinz-annotate': 'src/annotate/index.js', 'pinz-list': 'src/annotate/list-entry.js', 'pinz-markers': 'src/markers.js' }, outdir: out, splitting: true, format: 'esm', chunkNames: 'chunk-[hash]' });
+// Four lazy ESM entries; shared code goes to chunk-*.js (served from the same folder).
+await build({ ...common, entryPoints: { 'pinz-annotate': 'src/annotate/index.js', 'pinz-list': 'src/annotate/list-entry.js', 'pinz-markers': 'src/markers.js', 'pinz-members': 'src/members/index.js' }, outdir: out, splitting: true, format: 'esm', chunkNames: 'chunk-[hash]' });
 
 copyFileSync('node_modules/penciled/dist/styles.css', `${out}/penciled.css`);
 // Pinz's own LICENSE and NOTICE travel with every copy of the folder (Apache-2.0 section 4).
