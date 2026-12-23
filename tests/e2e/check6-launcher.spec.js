@@ -169,7 +169,7 @@ test('marker pin follows the table shuffle', async ({ page }) => {
   await closePanel(page);
   const pin = page.locator('.mk button');
   await expect(pin).toHaveCount(1);
-  const near = async () => { const a = await link.boundingBox(), b = await pin.boundingBox(); return Math.abs(b.x + b.width / 2 - (a.x + a.width)) < 14 && Math.abs(b.y + b.height / 2 - a.y) < 14; };
+  const near = async () => { const a = await link.boundingBox(), b = await pin.boundingBox(); return !!a && !!b && Math.abs(b.x + b.width / 2 - (a.x + a.width)) < 14 && Math.abs(b.y + b.height / 2 - a.y) < 14; };
   for (let i = 0; i < 4; i++) {
     await page.locator('#shuffle').click();
     await expect.poll(near).toBe(true);
