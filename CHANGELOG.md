@@ -2,6 +2,16 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
+## 1.2.0 — unreleased
+
+No change for a site without `data-members`. Stored data stays. `pinz.js` has no new code. The hub database upgrades in place at the first request; see the upgrade steps in `receiver/README.md`.
+
+- A page of the site can send its own records to the hub: `Pinz.member` (`name`, `role`, `send`, `notes`, `proof`) and the event `pinz:member`. A record can have a type (`app`) and a JSON object (`data`).
+- Roles: `member` or `editor`, for each member and project. The owner sets them on the members page.
+- Signed role proof: the server of the site checks the role with no call to the hub.
+- Export of all records of a project for a server script, and a status from the project: **Accepted** or **Rejected**, with a reason. The **Shared** tab shows both.
+- `receiver/import-tokens.php` imports members from a list of token hashes.
+
 ## 1.1.0 — 2026-12-23
 
 No change for a site without `data-members`. Stored data stays; a sent note gets new fields only after a send to a hub.

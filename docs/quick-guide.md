@@ -22,7 +22,8 @@ Some sites have a review group. The site owner gives each member a personal link
 1. **Open your personal link** once in each browser. It works on all sites of the group. Do not give the link to another person: they would send with your name.
 2. **Read the board.** The tab **Shared** lists the notes that members sent, with their names.
 3. **Send your notes.** In **Shared**, click **Send my notes**. All members then see these notes with your name. Your message in the tab **Feedback** also goes to the board.
-4. **Take a note back** with **Withdraw**. To sign out, click **Forget me on this device**.
+4. **See the decision.** A note in **Shared** can show **Accepted** or **Rejected**, with a reason.
+5. **Take a note back** with **Withdraw**. To sign out, click **Forget me on this device**.
 
 ### Privacy
 
@@ -50,7 +51,8 @@ Unele site-uri au un grup de recenzie. Proprietarul site-ului îi dă fiecărui 
 1. **Deschide linkul personal** o dată în fiecare browser. Linkul este valabil pe toate site-urile grupului. Nu da linkul altei persoane: ar trimite notițe cu numele tău.
 2. **Citește notițele comune.** Fila **Comune** arată notițele trimise de membri, cu numele lor.
 3. **Trimite notițele tale.** În **Comune**, dă clic pe **Trimite notițele mele**. Toți membrii văd apoi aceste notițe, cu numele tău. Și mesajul din fila **Feedback** ajunge tot acolo.
-4. **Retrage o notiță** cu **Retrage**. Ca să te deconectezi, dă clic pe **Uită-mă pe acest dispozitiv**.
+4. **Vezi decizia.** O notiță din **Comune** poate avea starea **Acceptată** sau **Respinsă**, cu un motiv.
+5. **Retrage o notiță** cu **Retrage**. Ca să te deconectezi, dă clic pe **Uită-mă pe acest dispozitiv**.
 
 ### Confidențialitate
 

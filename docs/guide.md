@@ -112,7 +112,7 @@ Set these as `data-*` attributes on the script tag.
 | `data-annotate` | `false` turns text highlights off. |
 | `data-markers` | `false` turns off the outline and the pin on noted elements. |
 | `data-read-only` | `true` shows highlights and allows no change. |
-| `data-members` | Optional. Address of a members hub for a review group. See the [README](../README.md#members-hub). |
+| `data-members` | Optional. Address of a members hub for a review group. A form of the site can also send records to the hub. See the [README](../README.md#members-hub). |
 | `data-credit` | `false` hides the small "Pinz" link in the panel footer. |
 
 The full table is in the [README](../README.md#config-reference).

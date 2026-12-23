@@ -17,6 +17,17 @@
 
 ## Build
 
+### 2026-12-23 — Hub records for host sites, part A of the fomo brief (Opus)
+
+- **Done:** Branch `hub-records`. Hub: `app` and `data` on a note, roles for each project, `/api/proof`, `/api/export`, `/api/notes/status`, `import-tokens.php`, database version 3. Widget: `Pinz.member` and the event `pinz:member` in `pinz-members.js`; the board shows **Accepted** and **Rejected**. Measured: 240 server tests (164 before), 50 unit tests, 124 e2e passed and 2 skipped (121 before). `pinz.js` 13,739 B before and after (gzip -9); `pinz-members.js` 4,740 B to 5,027 B.
+- **Hard:** `received_at` and `updated_at` cannot be the cursor of an export: the first does not change on an edit, and the second comes from the client. The hub now numbers each change (`rev`). Two triggers set the number, so the 1.1.0 code also counts after a rollback. The upgrade test uses a database that the code of the tag `v1.1.0` wrote (`receiver/tests/hub-1.1.0.sql`).
+- **Decided:**
+  - `Pinz.member`, not a documented `fetch`: the marker check and the end of a session stay in one place. Cost: a form of the site needs the widget on the page.
+  - Two secrets for each project (`export`, `proof`): the first is on the server of the pipeline, the second on the web host. One shared secret would let one project sign for another.
+  - The export gives the role of now, and `member` for a revoked person. Cost: a record that an editor sent before a revoke loses the editor right.
+  - The import skips a known name. The alternative (a second member with the same name) would bring back replaced links on a second run.
+  - Not checked: DreamHost with the new `.htaccess` line and the `X-Pinz-Key` header.
+
 ### 2026-12-23 — Hub installed; release v1.1.0 (Opus)
 
 - **Done:** Hub installed on `pinz.dordeduca.ro` (code, config and data in `~/pinz-private`, outside the web root) with the projects `evenimente` and `agenda`. The full member flow passed on the real site in three browser engines, with the new widget files swapped in inside the test browser. Test data removed. Release 1.1.0 (owner's yes): 50 unit tests, 121 e2e passed and 2 skipped, 164 server tests. `main` and the tag are pushed. `@1` gives 1.1.0, and all CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 4,740 B (gzip -9).

@@ -112,7 +112,7 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 | `data-colors` | no | Comma list of `name` or `name:#hex` for the highlight colors. |
 | `data-read-only` | no | `true`: show highlights, allow no change. |
 
-`PinzConfig` also takes two functions: `pageKey(location)` and `routeKey(location)` (for hash-routed apps). Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`. Call `Pinz.refresh()` after a client-side route change that Pinz cannot see.
+`PinzConfig` also takes two functions: `pageKey(location)` and `routeKey(location)` (for hash-routed apps). Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`, and `Pinz.member` for a member of a hub (see "Members hub"). Call `Pinz.refresh()` after a client-side route change that Pinz cannot see.
 
 ## Versions
 
@@ -152,8 +152,24 @@ A members hub lets a small review group share notes. It is optional and it is a 
 - The owner adds a member on the hub and gives that person a personal link. A click on the link signs in this browser. There is no password and no e-mail address.
 - A member sees the **Shared** tab: the notes of this page or of all pages of the site, with the name of each author. A shared element note has a pin on the page.
 - **Send my notes (n)** sends the notes that the hub does not have yet, or that changed after the last send. The **Feedback** form also goes to the board.
-- A member can withdraw an own note. Only the owner marks a note as resolved.
+- A member can withdraw an own note. Only the owner marks a note as resolved. A project can accept or reject a note from its own server script.
 - One hub serves several sites of one domain (for example `*.example.org`). Each site shows its own board.
+
+Forms of the site (since 1.2.0): a page can send its own records to the board. The event `pinz:member` fires when a member signs in or out.
+
+```js
+function ready() {
+  const m = window.Pinz?.member; // null or undefined for a visitor
+  showMyForm(!!m);
+}
+addEventListener('pinz:member', ready);
+ready();
+
+// In the submit handler of the form. Keep the id for a retry.
+await Pinz.member.send({ id, note: 'Wrong date: 12 May', app: 'mysite.problem', data: { event_id: 42 } });
+```
+
+`note` is the text that members see. `data` is a JSON object of up to 8 KB for your own code. All members can read it. The full contract is in `docs/spec.md`, section 7a. It also has roles, a signed role proof for your server, and an export.
 
 Cookies and browsers:
 - The hub sets two cookies for 180 days: the session cookie (on the hub only, scripts cannot read it) and the marker `pinz_m=1` on the common domain. Pinz reads only the marker.

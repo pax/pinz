@@ -73,7 +73,7 @@ docs/
 
 `window.PinzConfig` (set before the script runs) can give the same keys, plus two functions: `pageKey(location) → string` and `routeKey(location) → string` (for hash-routed apps). Script attributes win over `PinzConfig` for plain values.
 
-Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`.
+Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`. With a members hub, also `Pinz.member` (section 7a).
 
 ## 4. Page identity
 
@@ -171,25 +171,56 @@ The client sends only what the form displays. On any failure the form keeps its 
 
 ## 7a. Members hub contract (D15)
 
-Server config: `family` with `projects` (name => exact origins), `cookie_domain`, `hub_origin`, `dev` (local HTTP only; the hub refuses it on HTTPS) and `notes_per_hour`. `anonymous => false` turns section 7 off.
+Server config: `family` with `projects` (name => exact origins), `cookie_domain`, `hub_origin`, `dev` (local HTTP only; the hub refuses it on HTTPS), `notes_per_hour` and `keys` (project => `export` and `proof` secrets, 32 characters or more; since 1.2.0). `anonymous => false` turns section 7 off.
 
 - `GET /k/<token>?to=<url>`: a valid token makes a new session and two cookies, then `303` to `to`. `to` must start with the exact origin of a project. A missing or bad `to` gives a plain page with the project links. An unknown token gives `403`. The answer has `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
 - Session cookie `__Host-pinz_s`: random, `HttpOnly; Secure; SameSite=Lax; Path=/`, 180 days. The hub stores only its SHA-256.
 - Marker cookie `pinz_m=1`: `Domain=<cookie_domain>; Secure; SameSite=Lax`, 180 days, readable by scripts. `pinz.js` loads `pinz-members.js` only when it sees the marker. A `401` clears it.
 - In `dev` mode the names have no `__Host-` prefix, no `Secure` and no `Domain`.
-- Each API call needs an allowed `Origin` and the header `X-Pinz: 1`. The project of the request must own the origin. The hub answers with that exact origin in `Access-Control-Allow-Origin`, with `Allow-Credentials` and `Vary: Origin`. `OPTIONS` needs no session.
+- Each API call of a browser needs an allowed `Origin` and the header `X-Pinz: 1`. The project of the request must own the origin. The hub answers with that exact origin in `Access-Control-Allow-Origin`, with `Allow-Credentials` and `Vary: Origin`. `OPTIONS` needs no session.
 
 | Call | Result |
 |---|---|
-| `GET /api/me?project=` | `{ name }` or `401` |
-| `GET /api/notes?project=&page_key=` | `{ notes }`, newest first, maximum 500. `page_key` is optional. Fields: the note record, `author`, `mine`, `status`, `received_at`. No member id, token or IP value. |
+| `GET /api/me?project=` | `{ name, role }` or `401`. `role` is `member` or `editor`, for this project. |
+| `GET /api/proof?project=` | `{ proof, expires_at }`: the signed role proof (below). `503 not_configured` without a `proof` secret. |
+| `GET /api/notes?project=&page_key=` | `{ notes }`, newest first, maximum 500. `page_key` is optional. Fields: the note record, `author`, `mine`, `status`, `reason`, `received_at`. No member id, token or IP value. |
 | `POST /api/notes` | `{ project, notes }`, maximum 50 notes and 256 KB. `{ results: [{ id, result, field? }] }`. One bad note does not stop the others. |
 | `POST /api/notes/withdraw` | `{ project, id }`, only for the author. Removes the content of the row. |
 | `POST /api/logout` | Ends the session and clears both cookies. |
 
 `result` is `created`, `updated`, `unchanged`, `conflict` (the id of another member), `withdrawn`, `rate_limited`, `invalid`, `invalid_type`, `too_long` or `server_error`.
 
-Note record: `id`, `kind` (`page`, `site`, `element`, `text`), `page_key`, `document_id`, `clean_url`, `title`, `version`, `note`, `quote`, `target` (keys of section 5), `highlight` (Penciled record), `created_at`, `updated_at` (UTC). Rules: an older `updated_at` than the stored one gives `unchanged`. `clean_url` must be on an origin of the project. Limits: `note` 5,000 characters, `quote` 2,000, each `target` string 2,000, `highlight` 16 KB; 300 new notes for each member and hour. A withdrawn note stays withdrawn.
+Note record: `id`, `kind` (`page`, `site`, `element`, `text`), `page_key`, `document_id`, `clean_url`, `title`, `version`, `note`, `quote`, `target` (keys of section 5), `highlight` (Penciled record), `app`, `data`, `created_at`, `updated_at` (UTC). Rules: an older `updated_at` than the stored one gives `unchanged`. `clean_url` must be on an origin of the project. Limits: `note` 5,000 characters, `quote` 2,000, each `target` string 2,000, `highlight` 16 KB, `data` 8 KB; 300 new notes for each member and hour. A withdrawn note stays withdrawn.
+
+Records of a host page (1.2.0):
+- `app` (optional): the type of the record, for example `fomo.problem`. 1 to 64 characters: letters, digits, `.`, `_`, `-`; the first is a letter or a digit.
+- `data` (optional): a JSON object, maximum 8,192 bytes as compact JSON. The hub stores and returns it, and does not read it. A page must treat it as untrusted text.
+- `note` must hold readable text: the **Shared** tab shows `note` and ignores `app` and `data`.
+- An update replaces the whole record. An update without `app` or `data` removes them.
+
+Host page API: `pinz-members.js` sets `window.Pinz.member` after `GET /api/me` succeeds, and sets it to `null` when the session ends. Each change fires the event `pinz:member` on `window`. Before the first event, `Pinz.member` is undefined.
+
+| Member | Meaning |
+|---|---|
+| `name`, `role` | The display name and the role. Use the role to show or hide controls only. A server must check the proof. |
+| `send({ note, app?, data?, page?, id? })` | Sends one record. Gives `{ id, result }`. `page: false` sends kind `site`, without the page link. Give the same `id` for a retry, so that the hub makes no second record. |
+| `notes(pageKey?)` | The board of the project, or of one page. |
+| `proof()` | `{ proof, expires_at }`. |
+
+A failed call rejects with `{ code, field? }`: `network`, `unauthorized`, or a `result` or `error` word of the hub.
+
+Status: `open`, `resolved` (the owner sets it), `accepted` or `rejected` (the project sets it, with a `reason` of up to 500 characters). An edit by the author does not change the status. The owner can reopen a note; this removes the reason.
+
+Signed role proof: `base64url(JSON) + "." + base64url(HMAC-SHA-256("pinz-proof-v1." + first part, secret))`. The JSON has `id` (member id), `name`, `role`, `project` and `exp` (Unix time, 300 seconds after the answer). It has no token and no session value. A project copies `receiver/lib/proof.php` and calls `pinz_proof_check($proof, $secret, $project)`, which gives the claims or `null`. A proof stays valid until `exp`, also after a revoke or a change of the role.
+
+Calls of a server script: the header `X-Pinz-Key` holds the `export` secret of the project. No `Origin`, session or `X-Pinz` header is necessary, and the answer has no CORS headers. A wrong secret, a missing secret and an unknown project all give `403 bad_key`. The hub compares the secret in constant time.
+
+| Call | Result |
+|---|---|
+| `GET /api/export?project=&since=` | `{ project, records, next, more }`, maximum 500 records, in the order of the last change. `since` is the `next` of the last answer (a number, not a date); without it, the export starts at the first record. Repeat while `more` is true. |
+| `POST /api/notes/status` | `{ project, id, status, reason? }`, `status` is `open`, `accepted` or `rejected`. `{ result }` is `updated` or `unchanged`. `404` for an unknown record, `410` for a withdrawn one, `422` for a bad field. |
+
+An export record has the note record, `author`, `status`, `reason`, `received_at`, `member_id` (stable), `role` and `withdrawn_at`. `role` is the role at the time of the export, not at the time of the send; a revoked member counts as `member`. A withdrawn or deleted record comes again without content and with `withdrawn_at`. A new record, an edit, a withdrawal and a change of the status give the record a new place at the end. A change of a role does not.
 
 Widget rules:
 - A note counts as unsent when no `sent` entry of this hub has its current `updatedAt`. A send does not change `updatedAt`. A withdrawn note never counts.
@@ -197,11 +228,11 @@ Widget rules:
 - A message of the **Feedback** tab goes to the board as kind `page`. General feedback, and page feedback without the page URL, goes as kind `site`: `clean_url` is the site root; `page_key`, `title` and `target` are empty.
 - When the form holds a local note as it is, the hub gets that note with its own id.
 - A failed hub send keeps the draft and offers the next channel as a button. Pinz never sends there by itself. A `401` ends the member mode and keeps the draft.
-- All text from the hub goes into the page as text. A link becomes an `href` only for `http(s)` on the origin of the site.
+- All text from the hub goes into the page as text. A link becomes an `href` only for `http(s)` on the origin of the site. `reason` is text too.
 
 ## 8. Inbox (parked, D1; members hub, D15)
 
-On a members hub the same URL also has **Notes** (project filter, status, delete, CSV) and **Members** (add, new link, revoke).
+On a members hub the same URL also has **Notes** (project filter, status, delete, CSV) and **Members** (add, new link, revoke, role for each project).
 
 `/pinz/inbox/` (HTML, server-rendered, every field escaped as plain text). Filters: status (open/resolved/all), page (exact `page_url` or text contains). Toggle status with `POST` + CSRF token. `GET /pinz/inbox/export.csv` with the current filters. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR get a leading `'`. Every inbox route requires auth (D10).
 

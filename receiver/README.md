@@ -114,13 +114,14 @@ Then add `data-members="http://127.0.0.1:8788"` to the script tag of a demo page
 
 | Page | What |
 | --- | --- |
-| `?view=members` | Add a member, make a new link, revoke. The page shows a link one time only. |
-| `?view=notes` | All shared notes: filters for status and project, resolve, delete, CSV export. This is the default page of a hub. |
+| `?view=members` | Add a member, make a new link, revoke, set the role for each project. The page shows a link one time only. |
+| `?view=notes` | All shared notes: filters for status and project, resolve, delete, CSV export. It also shows `app` and `data` of a record as text. This is the default page of a hub. |
 | `?view=submissions` | Anonymous messages of the receiver. |
 
 - **New link** stops the old link and ends the sessions of the member. It also lets a revoked member in again.
 - **Revoke** stops the link and ends the sessions. The notes stay on the board.
 - **Delete** removes the content of a note. The note does not come back when the author sends it again.
+- **Make editor** gives the role `editor` in one project. Pinz treats all members the same. The role is for the code of the project (`/api/me`, the signed proof, the export).
 - Send each link to one person only. A person who has the link sends with that name.
 
 ### Install on a host
@@ -130,6 +131,7 @@ Installed on DreamHost (PHP 8.4) on 2026-12-23 with this layout. Checked there: 
 ```
 ~/pinz-private/              # outside the web root
   lib/                       # copy of receiver/lib
+  import-tokens.php          # optional, see "Import members"
   config.php                 # hub config, see config.example.php
   data/                      # SQLite file (db_path); mode 700
 ~/pinz.example.org/          # web root of the hub
@@ -145,7 +147,7 @@ Installed on DreamHost (PHP 8.4) on 2026-12-23 with this layout. Checked there: 
 SetEnv PINZ_LIB /home/USER/pinz-private/lib
 SetEnv PINZ_CONFIG /home/USER/pinz-private/config.php
 RewriteEngine On
-RewriteRule ^(api/(me|notes|notes/withdraw|logout)|k/[^/]*)$ hub.php [L]
+RewriteRule ^(api/[a-z/]+|k/[^/]*)$ hub.php [L]
 <IfModule mod_expires.c>
 ExpiresActive Off
 </IfModule>
@@ -167,6 +169,54 @@ Check on the real host:
 - Basic auth works (the `HTTP_AUTHORIZATION` rule).
 - From a page of a site, the browser sends the `__Host-pinz_s` cookie to the hub. Check Chrome, Safari and Firefox.
 - PHP 8.1: not tested. The tests ran on PHP 8.5, the live hub runs on PHP 8.4.
+
+### Upgrade from 1.1.0 to 1.2.0
+
+1. Copy the database: run `~/pinz-private/backup.sh`. It replaces the copy of the same day.
+2. Upload `lib/proof.php` first, then the other files of `receiver/lib/`. The new `hub.php` needs `proof.php`.
+3. Change the `RewriteRule` of the hub `.htaccess` to the line above. The old line does not pass `/api/proof`, `/api/export` and `/api/notes/status`.
+4. Add `keys` to `family` in the config (next section). Without it, the hub works as before.
+
+The first request upgrades the database to version 3 in place: it adds columns, a table and two triggers. The 1.1.0 code still works with the upgraded database, so you can put the old files back. While the old code runs, a withdrawal does not remove `app` and `data` of a record.
+
+### Export, status and proof for a project
+
+Make one secret for each use: `php -r 'echo bin2hex(random_bytes(32)), "\n";'`. Put it in the config of the hub:
+
+```php
+'keys' => ['evenimente' => ['export' => '…', 'proof' => '…']],
+```
+
+A secret under 32 characters counts as missing. Keep the secrets out of git and out of the web root.
+
+- `export` is for a server script. It reads all records of the project and sets a status:
+
+```
+curl -H "X-Pinz-Key: $KEY" 'https://pinz.example.org/api/export?project=evenimente&since=0'
+curl -H "X-Pinz-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"project":"evenimente","id":"…","status":"accepted","reason":"Fixed"}' https://pinz.example.org/api/notes/status
+```
+
+- `proof` is for PHP code on the host of the project. Copy `lib/proof.php` there:
+
+```php
+$who = pinz_proof_check($_SERVER['HTTP_X_PINZ_PROOF'] ?? '', $secret, 'evenimente');
+if ($who === null || $who['role'] !== 'editor') { http_response_code(403); exit; }
+```
+
+The page gets the proof with `Pinz.member.proof()` and sends it in a header. The header name is the choice of the project. A person who has the `proof` secret can make a proof for each name and role.
+
+### Import members
+
+`import-tokens.php` adds members from a `tokens.json` file (`{"<SHA-256 of the token>": {"label", "role"}}`). The hub stores the same hash, so an old token works in `/k/<token>`.
+
+```
+php ~/pinz-private/import-tokens.php tokens.json --project=evenimente --project=agenda --dry-run
+```
+
+- `label` becomes the display name. All members see it.
+- The role `editor` goes to each `--project`. Each other role becomes `member`.
+- The script skips a name that the hub has already. So a second run does not bring back a link that you replaced or revoked. A skipped person uses the hub link.
 
 Notes for the owner:
 - The token is part of the link path, so the access log of the hub records it. If a link leaks, use **Revoke** and then **New link**.
