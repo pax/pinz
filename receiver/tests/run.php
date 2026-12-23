@@ -13,7 +13,9 @@ $count = 0;
 function start_server(string $name, array $override = []): array
 {
     global $root, $tmp, $procs;
-    $port = random_int(20000, 60000);
+    $sock = stream_socket_server('tcp://127.0.0.1:0'); // the system picks a free port
+    $port = (int) substr(strrchr(stream_socket_get_name($sock, false), ':'), 1);
+    fclose($sock);
     $origin = "http://127.0.0.1:$port";
     $cfg = array_merge([
         'db_path' => "$tmp/$name.sqlite", 'site_origin' => $origin, 'sites' => ['demo'],
@@ -22,7 +24,7 @@ function start_server(string $name, array $override = []): array
     ], $override);
     file_put_contents("$tmp/$name.php", '<?php return ' . var_export($cfg, true) . ';');
     mkdir("$tmp/docroot-$name");
-    $cmd = sprintf('php -S 127.0.0.1:%d -t %s %s', $port, escapeshellarg("$tmp/docroot-$name"), escapeshellarg("$root/router.php"));
+    $cmd = [PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$tmp/docroot-$name", "$root/router.php"]; // no shell: terminate reaches php
     $p = proc_open($cmd, [['pipe', 'r'], ['file', "$tmp/$name.log", 'w'], ['file', "$tmp/$name.log", 'w']], $pipes,
         null, array_merge(getenv(), ['PINZ_CONFIG' => "$tmp/$name.php"]));
     $procs[] = $p;
@@ -168,6 +170,8 @@ check('third submit in the window returns 429', $codes === [201, 201, 429], impl
 check('identical retry still works when rate-limited', $st === 200, (string) $st);
 $ip = (new PDO('sqlite:' . $s3['db']))->query('SELECT ip_hash FROM submissions LIMIT 1')->fetchColumn();
 check('IP is stored as a salted hash', preg_match('/^[0-9a-f]{64}$/', (string) $ip) === 1 && $ip !== hash('sha256', '127.0.0.1'));
+
+require __DIR__ . '/hub.php';
 
 foreach ($procs as $p) { proc_terminate($p); proc_close($p); }
 exec('rm -rf ' . escapeshellarg($tmp));
