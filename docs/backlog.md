@@ -29,7 +29,11 @@
 
 - [x] B11 S1 to S3 — Members hub: server, widget and docs, local only (`docs/briefs/B11-members-hub.md`, report `docs/reports/B11-report.md`). Reviewed by Opus, 2026-12-23. Not released and not installed.
 - [x] B11 S0 — host and cookie test on `pinz.dordeduca.ro`, passed 2026-12-23 (PHP 8.4.29, SQLite 3.45.1, three browsers). The probe is removed.
-- [ ] Waits for owner: B11 S4 — install the hub on `pinz.dordeduca.ro`, release Pinz 1.1.0, add `data-members` to one site (upload and release need the owner's yes). Before it: tell members about the personal link in `docs/quick-guide.md`; update `docs/guide.md` and `docs/verification.md`. At the install, check that the answers have only `Cache-Control: no-store` (`ExpiresActive Off` is not tested on the host).
+- [x] B11 S4 — hub installed on `pinz.dordeduca.ro`, Pinz 1.1.0 released, 2026-12-23.
+- [ ] Waits for owner: set the password of the hub owner pages (`php ~/pinz-private/set-password.php` on the host). Until then the owner pages answer 503 and nobody can add members.
+- [ ] B11: `data-members` on `evenimente` and `agenda` (work and deploy in the fomo-gobbler repo). Then check the live board with a real member link.
+- [ ] Back up the hub database (`~/pinz-private/data/pinz.sqlite`) on a schedule. There is no backup yet.
+- [ ] The live guide (branch `gh-pages`) does not have the `data-members` lines of `site/index.html` yet. Publishing needs the owner's yes.
 - [ ] B11 follow-up: **Send my notes** also sends private notes that the member marked as done; the board shows them as open. Decide after the first use.
 - [ ] Feedback form draws over another tab when the visitor changes the tab during a send (`src/ui/feedback.js`, `render`). Older than B11, found by the B11 build.
 - [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.

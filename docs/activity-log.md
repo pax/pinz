@@ -17,6 +17,12 @@
 
 ## Build
 
+### 2026-12-23 — Hub installed; release v1.1.0 (Opus)
+
+- **Done:** Hub installed on `pinz.dordeduca.ro` (code, config and data in `~/pinz-private`, outside the web root) with the projects `evenimente` and `agenda`. The full member flow passed on the real site in three browser engines, with the new widget files swapped in inside the test browser. Test data removed. Release 1.1.0 (owner's yes): 50 unit tests, 121 e2e passed and 2 skipped, 164 server tests. `main` and the tag are pushed. `@1` gives 1.1.0, and all CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 4,740 B (gzip -9).
+- **Hard:** The first release run stopped on the known flaky shuffle test: the pin has no box for a moment, and the test read `null.x`. The test now polls again; 24 of 24 repeats passed.
+- **Decided:** `ExpiresActive Off` works on the host: only `no-store` remains. `Options -Indexes` hides the folder list. The password hash is in its own file, which `set-password.php` on the host writes, so the password never passes through a chat or git.
+
 ### 2026-12-23 — B11 S0: host and cookie test passed (Opus)
 
 - **Done:** A temporary probe ran on `https://pinz.dordeduca.ro` and is removed. Measured: PHP 8.4.29 (cgi-fcgi), `pdo_sqlite` with SQLite 3.45.1, WAL in a private folder, `SetEnv`, Basic auth and the rewrite all work. From `evenimente.dordeduca.ro`, `fetch` with credentials sent the `__Host-` cookie with GET and POST in the Playwright builds of Chromium, WebKit and Firefox. The page can read the marker cookie and cannot read the session cookie. Clear works.
