@@ -112,6 +112,7 @@ Set these as `data-*` attributes on the script tag.
 | `data-annotate` | `false` turns text highlights off. |
 | `data-markers` | `false` turns off the outline and the pin on noted elements. |
 | `data-read-only` | `true` shows highlights and allows no change. |
+| `data-members` | Optional. Address of a members hub for a review group. See the [README](../README.md#members-hub). |
 | `data-credit` | `false` hides the small "Pinz" link in the panel footer. |
 
 The full table is in the [README](../README.md#config-reference).
@@ -137,6 +138,7 @@ Differences from the embed:
 - Notes stay in the browser of the visitor (IndexedDB), for each origin.
 - There is no sync between devices or browsers. There is no sharing between subdomains yet.
 - Clearing the site data deletes the notes. Notes made on the demo stay in your browser only. Nobody else sees them.
+- With `data-members`, a member of a review group can send notes to the hub of the site owner. All members then see them with the name of the author. A visitor without a member link sends nothing to the hub.
 - By default Pinz sends nothing. The visitor sends the email from their own app.
 - With `data-gform`, the site owner chooses to send **Feedback** to a Google Form. Then the message goes to Google. The form says so. Private notes never go with it. The demo does not use `data-gform`.
 

@@ -97,11 +97,15 @@ Chunk names change when the content changes (hashes). Copy the whole `dist/` fol
 7. A custom toolbar action without an icon shows its full label (**Send feedback about this text**). The toolbar is wide on narrow screens. Not measured on a phone.
 8. Penciled paints a second highlight named `penciled-active` for the active annotation. Counting `CSS.highlights` ranges must skip it (test helper `hlCount`).
 
+## Members hub on the real host (2026-12-23)
+
+The widget build of 1.1.0 ran on `https://evenimente.dordeduca.ro` in a test browser against `https://pinz.dordeduca.ro` (DreamHost, PHP 8.4.29). Chromium, WebKit and Firefox (Playwright builds) all passed: a visitor makes no hub request; a personal link signs in; member A sends a page note; member B sees it with the name of A; the session also works on `agenda.dordeduca.ro`; the owner notes page and the CSV have the note; **Withdraw** and **Forget me** work and leave no cookie. The test data was removed.
+
 ## Not verified
 
 - Real Safari, real touch devices, screen readers. WebKit is the Playwright build.
 - Touch selection of text and the Penciled toolbar on a touch device (the touch test covers the Pinz form and picker only).
 - Penciled keyboard shortcuts with the Pinz panel open, dark theme of the list, lists of thousands of items (no virtualization).
-- DreamHost: PHP version, `pdo_sqlite`, WAL, `SetEnv`, the authorization rewrite, real client IP (see `receiver/README.md`). PHP 8.1 itself: the receiver ran on PHP 8.5 only.
+- DreamHost: the real client IP (only the anonymous form uses it). PHP 8.1: the receiver ran on PHP 8.4 and 8.5 only.
 - Restore has no tombstones: a record deleted after the backup returns on restore.
 - A highlight is written to IndexedDB a few milliseconds after it is painted. A navigation inside that window could lose it. One test left the page right after painting and listed one item fewer. Cause not confirmed (assumed: the write was not finished). The test now waits for the list.

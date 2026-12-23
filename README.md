@@ -147,7 +147,7 @@ A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-
 
 ## Members hub
 
-A members hub lets a small review group share notes. It is optional and it is a PHP program that you host (`receiver/`, install steps in `receiver/README.md`). It is not installed or tested on a real host yet.
+A members hub lets a small review group share notes. It is optional and it is a PHP program that you host (`receiver/`, install steps in `receiver/README.md`). It runs on DreamHost with PHP 8.4 since 2026-12-23.
 
 - The owner adds a member on the hub and gives that person a personal link. A click on the link signs in this browser. There is no password and no e-mail address.
 - A member sees the **Shared** tab: the notes of this page or of all pages of the site, with the name of each author. A shared element note has a pin on the page.
@@ -160,7 +160,7 @@ Cookies and browsers:
 - The hub and the sites must share one domain, so that the cookies are first-party. A hub on another domain does not work.
 - A member who clears the cookies, or uses another browser or a private window, opens the personal link again.
 - If the site has a Content Security Policy, add `connect-src https://pinz.example.org`.
-- The tests use local HTTP. The cookies on a real HTTPS domain are not tested yet, also not in Safari.
+- Tested on real HTTPS sites with the Playwright builds of Chromium, WebKit and Firefox (2026-12-23). The Safari app itself is not tested.
 
 ## Send feedback to a Google Form
 

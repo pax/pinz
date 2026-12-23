@@ -15,7 +15,18 @@ Pinz is the round button with a pin in the corner of the page. You use it to kee
 5. **Send or save.** In **All notes**, open **Send / Save**. You can send the notes by email or save them as a file (CSV, JSON backup, Markdown).
 6. **Send feedback.** The tab **Feedback** has a short form for a message to the site owner.
 
-**Privacy.** Your notes and highlights stay in this browser. Nobody else sees them until you send them. If you clear the data of the browser, you delete the notes. Save a JSON backup to keep them.
+### Members of a review group
+
+Some sites have a review group. The site owner gives each member a personal link.
+
+1. **Open your personal link** once in each browser. It works on all sites of the group. Do not give the link to another person: they would send with your name.
+2. **Read the board.** The tab **Shared** lists the notes that members sent, with their names.
+3. **Send your notes.** In **Shared**, click **Send my notes**. All members then see these notes with your name. Your message in the tab **Feedback** also goes to the board.
+4. **Take a note back** with **Withdraw**. To sign out, click **Forget me on this device**.
+
+### Privacy
+
+Your notes and highlights stay in this browser. Nobody else sees them until you send them. If you clear the data of the browser, you delete the notes. Save a JSON backup to keep them.
 
 More: the [full guide with pictures](https://pax.github.io/pinz/) and the [source code](https://github.com/pax/pinz).
 
@@ -32,6 +43,17 @@ Pinz este butonul rotund cu un pin, din colțul paginii. Cu el păstrezi notițe
 5. **Trimite sau salvează.** În **Toate notițele**, deschide **Trimite / Salvează**. Poți trimite notițele prin email sau le poți salva într-un fișier (CSV, copie JSON, Markdown).
 6. **Trimite feedback.** Fila **Feedback** are un formular scurt pentru un mesaj către proprietarul site-ului.
 
-**Confidențialitate.** Notițele și textele evidențiate rămân în acest browser. Nimeni altcineva nu le vede până când le trimiți. Dacă ștergi datele browserului, ștergi și notițele. Salvează o copie JSON ca să le păstrezi.
+### Membrii unui grup de recenzie
+
+Unele site-uri au un grup de recenzie. Proprietarul site-ului îi dă fiecărui membru un link personal.
+
+1. **Deschide linkul personal** o dată în fiecare browser. Linkul este valabil pe toate site-urile grupului. Nu da linkul altei persoane: ar trimite notițe cu numele tău.
+2. **Citește notițele comune.** Fila **Comune** arată notițele trimise de membri, cu numele lor.
+3. **Trimite notițele tale.** În **Comune**, dă clic pe **Trimite notițele mele**. Toți membrii văd apoi aceste notițe, cu numele tău. Și mesajul din fila **Feedback** ajunge tot acolo.
+4. **Retrage o notiță** cu **Retrage**. Ca să te deconectezi, dă clic pe **Uită-mă pe acest dispozitiv**.
+
+### Confidențialitate
+
+Notițele și textele evidențiate rămân în acest browser. Nimeni altcineva nu le vede până când le trimiți. Dacă ștergi datele browserului, ștergi și notițele. Salvează o copie JSON ca să le păstrezi.
 
 Mai mult: [ghidul complet cu imagini](https://pax.github.io/pinz/) (în engleză) și [codul sursă](https://github.com/pax/pinz).

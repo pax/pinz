@@ -123,9 +123,9 @@ Then add `data-members="http://127.0.0.1:8788"` to the script tag of a demo page
 - **Delete** removes the content of a note. The note does not come back when the author sends it again.
 - Send each link to one person only. A person who has the link sends with that name.
 
-### Install on a host (unverified on DreamHost)
+### Install on a host
 
-Nobody installed the hub on a real host yet. Check each step.
+Installed on DreamHost (PHP 8.4) on 2026-12-23 with this layout. Checked there: `SetEnv`, SQLite with WAL, Basic auth, the CSV export, the headers and the cookies in three browser engines.
 
 ```
 ~/pinz-private/              # outside the web root
@@ -149,6 +149,7 @@ RewriteRule ^(api/(me|notes|notes/withdraw|logout)|k/[^/]*)$ hub.php [L]
 <IfModule mod_expires.c>
 ExpiresActive Off
 </IfModule>
+Options -Indexes
 ```
 
 DreamHost adds its own `Cache-Control: max-age` header to PHP answers. The last block stops it, so that only the `no-store` of the hub remains.
@@ -165,7 +166,7 @@ Check on the real host:
 - `SetEnv` reaches PHP, `pdo_sqlite` is present, and WAL works in the private folder.
 - Basic auth works (the `HTTP_AUTHORIZATION` rule).
 - From a page of a site, the browser sends the `__Host-pinz_s` cookie to the hub. Check Chrome, Safari and Firefox.
-- PHP 8.1: the tests ran on PHP 8.5 only.
+- PHP 8.1: not tested. The tests ran on PHP 8.5, the live hub runs on PHP 8.4.
 
 Notes for the owner:
 - The token is part of the link path, so the access log of the hub records it. If a link leaks, use **Revoke** and then **New link**.

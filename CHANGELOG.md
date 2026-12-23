@@ -2,12 +2,12 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## Unreleased
+## 1.1.0 — 2026-12-23
 
 No change for a site without `data-members`. Stored data stays; a sent note gets new fields only after a send to a hub.
 
 - Members hub (optional): `data-members` connects a site to a hub for a review group. A member gets a **Shared** tab (**Comune**), **Send my notes**, pins for shared element notes, **Withdraw** and **Forget me on this device**. The **Feedback** form of a member goes to the board. A visitor without a member link sees no change and causes no request to the hub. See the README.
-- Server part of the hub in `receiver/`: personal links, shared board, members page and notes inbox. Not yet installed on a real host.
+- Server part of the hub in `receiver/`: personal links, shared board, members page and notes inbox. Runs on DreamHost with PHP 8.4.
 - New lazy file `pinz-members.js`. `pinz.js` grows by about 0.3 kB gzip.
 - The extension build ignores `data-members`.
 
