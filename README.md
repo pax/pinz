@@ -8,9 +8,10 @@ Pinz is a self-hosted JavaScript widget for sites that want general feedback and
 A visitor can send feedback to the site owner without an account. The same visitor can keep highlights and notes in the browser. The two actions are separate.
 
 - **Launcher**: a round pin button with a count of the open notes of the page. The first click also turns on **Highlight text** (switch in the panel header; it stays on for the browser tab). Before that, Pinz only paints stored highlights and never opens the text toolbar.
-- **Feedback** (last tab): a short form (general feedback or this page). It opens the visitor's email app with the text filled in, or sends it to a Google Form of the site owner (`data-gform`, experimental). Pinz has no server part.
+- **Feedback** (last tab): a short form (general feedback or this page). It opens the visitor's email app with the text filled in, or sends it to a Google Form of the site owner (`data-gform`, experimental). Pinz needs no server part.
 - **Notes and highlights**: private, stored in the visitor's browser (IndexedDB). They never leave the browser unless the visitor sends one.
 - **This page**: private page and element notes. A noted element gets a dashed outline and a pin that opens its note.
+- **Shared** (optional, members only): a board where the members of a review group see the notes that each one sends. It needs a members hub (`data-members`).
 - **All notes**: one list for the page or the whole site, with search and jump back to the target. **Send / Save** has Email, Download CSV, JSON backup and restore, Markdown and W3C.
 
 Text highlights use [Penciled](https://github.com/marcellosso/penciled) 0.5.3 (MIT). Design decisions are in `docs/spec.md`. Test results are in `docs/verification.md`.
@@ -33,7 +34,7 @@ Other commands:
 | `npm run build` | Build to `build/` (dev output, not in git) with esbuild. |
 | `npm run release -- <x.y.z>` | Release: checks, tests, version, `dist/`, commit and tag. No push. See Versions. |
 | `npm test` | Node unit tests. |
-| `npm run test:e2e` | Playwright acceptance checks on Chromium, WebKit and Firefox. Install browsers first: `npx playwright install chromium webkit firefox`. |
+| `npm run test:e2e` | Playwright acceptance checks on Chromium, WebKit and Firefox. Install browsers first: `npx playwright install chromium webkit firefox`. The members tests also need PHP 8.1+ with PDO SQLite. |
 
 ## Install from the CDN
 
@@ -56,7 +57,7 @@ Never use `@latest`: it would also take the next major version, which can break 
 
 The compatibility promise of a major version: a 1.x release keeps the stored data and its keys, every `data-*` attribute with its meaning, and the `window.Pinz` functions. A change that breaks one of these is version 2.0.0, and each site then changes `@1` to `@2`. UI changes, new options and fixes come in 1.x.
 
-How fast an update arrives with `@1`: the release purges the jsDelivr copy, so new visitors get the new version at once. A browser keeps its copy of `pinz.js` for up to 7 days. Pinz loads its other files (`pinz-list.js`, `pinz-annotate.js`, `pinz-markers.js`, `chunk-*.js`, `penciled.css`) from the exact tag of the `pinz.js` that runs, so an old copy and a new release never mix.
+How fast an update arrives with `@1`: the release purges the jsDelivr copy, so new visitors get the new version at once. A browser keeps its copy of `pinz.js` for up to 7 days. Pinz loads its other files (`pinz-list.js`, `pinz-annotate.js`, `pinz-markers.js`, `pinz-members.js`, `chunk-*.js`, `penciled.css`) from the exact tag of the `pinz.js` that runs, so an old copy and a new release never mix.
 
 Optional: Subresource Integrity (SRI) for `pinz.js`. Compute the hash, then add `integrity` and `crossorigin="anonymous"` to the tag:
 
@@ -100,6 +101,7 @@ Set values as `data-*` attributes on the script tag, or in `window.PinzConfig` b
 | `data-endpoint` | no | Parked. URL for a feedback `POST` to the parked receiver (see below). Not used in v1. |
 | `data-gform` | no | Pre-filled link of a Google Form: **Send** goes to the form (see "Send feedback to a Google Form"). Used when `data-endpoint` is not set. A bad link gives a console warning and the email handoff. |
 | `data-email` | no | Recipient of the email handoff (**Feedback** and **Email** in All notes). Without it, the email opens with no recipient and the visitor fills it in. |
+| `data-members` | no | Origin of a members hub, for example `https://pinz.example.org` (see "Members hub"). `https` only, except `127.0.0.1` and `localhost`. `data-site` must be the project name in the hub config. The extension ignores it. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. Do not change it after launch (see the warning above). |
 | `data-annotate` | no | `false` turns text highlights off. All notes, notes and exports still work. A page can also set `data-pinz-annotate="false"` on the root. |
 | `data-markers` | no | `false` turns off the outline and the pin on noted elements. |
@@ -141,7 +143,24 @@ Differences from the embed:
 
 ## Receiver (parked)
 
-A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-06: v1 is JavaScript only. Setup and tests are in `receiver/README.md`. The widget still posts to `data-endpoint` when it is set, but v1 does not test or support that path. Its browser tests are in `tests/e2e/parked/`.
+A PHP receiver and inbox exist in `receiver/`. The owner parked them on 2026-12-06: v1 is JavaScript only. Setup and tests are in `receiver/README.md`. The widget still posts to `data-endpoint` when it is set, but v1 does not test or support that path. Its browser tests are in `tests/e2e/parked/`. The members hub uses the same folder and has its own tests (`php receiver/tests/run.php`, and `tests/e2e/b11-members.spec.js`, which needs `php` on the machine).
+
+## Members hub
+
+A members hub lets a small review group share notes. It is optional and it is a PHP program that you host (`receiver/`, install steps in `receiver/README.md`). It is not installed or tested on a real host yet.
+
+- The owner adds a member on the hub and gives that person a personal link. A click on the link signs in this browser. There is no password and no e-mail address.
+- A member sees the **Shared** tab: the notes of this page or of all pages of the site, with the name of each author. A shared element note has a pin on the page.
+- **Send my notes (n)** sends the notes that the hub does not have yet, or that changed after the last send. The **Feedback** form also goes to the board.
+- A member can withdraw an own note. Only the owner marks a note as resolved.
+- One hub serves several sites of one domain (for example `*.example.org`). Each site shows its own board.
+
+Cookies and browsers:
+- The hub sets two cookies for 180 days: the session cookie (on the hub only, scripts cannot read it) and the marker `pinz_m=1` on the common domain. Pinz reads only the marker.
+- The hub and the sites must share one domain, so that the cookies are first-party. A hub on another domain does not work.
+- A member who clears the cookies, or uses another browser or a private window, opens the personal link again.
+- If the site has a Content Security Policy, add `connect-src https://pinz.example.org`.
+- The tests use local HTTP. The cookies on a real HTTPS domain are not tested yet, also not in Safari.
 
 ## Send feedback to a Google Form
 
@@ -168,7 +187,11 @@ Limits:
 
 - Private notes and highlights stay in the visitor's browser (IndexedDB, database `pinz`). Saving them sends no request. The browser test checks this.
 - Pinz sends data only when the visitor presses **Send** or **Email**, and only to the channel the site set: the email app, a Google Form or an endpoint. The form shows the page link, quote or element that go with the message. The visitor can remove each one.
-- A sent item is a snapshot. The private item stays in the browser. The private note of a highlight is never part of a submission.
+- A sent item is a snapshot. The private item stays in the browser. The private note of a highlight is never part of a submission to email, a Google Form or an endpoint.
+- With a members hub, the rules are different for a member. **Send my notes** and the **Send** of the **Feedback** form publish to the hub. All members then see the note, the quote, the comment of a highlight, the page link and the display name. The text beside each send button says this. Nothing goes to the hub without a click.
+- A visitor without a member link causes no request to the hub.
+- **Withdraw** removes the content of a note from the hub. It cannot remove what another member already read or copied. **Forget me on this device** ends the session in this browser; the sent notes stay on the board.
+- Each script on the site can read the board and send as the member who is signed in. Use a hub only for sites that you trust.
 - The feedback draft is kept in `localStorage`.
 - Saved page links drop credentials and query parameters that are not in `data-query-keys`.
 - Restoring a JSON backup merges by item id. A record deleted after the backup returns on restore (no tombstones yet).

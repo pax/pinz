@@ -1,6 +1,9 @@
-# Pinz receiver and inbox
+# Pinz receiver, inbox and members hub
 
-PHP 8.1+ with PDO SQLite. No Composer. Same origin as the site.
+PHP 8.1+ with PDO SQLite. No Composer. This folder has two parts:
+
+- The receiver for anonymous messages (parked). It runs on the same origin as the site.
+- The members hub (see "Members hub"). It runs on its own host name and serves several sites of one domain.
 
 ## Local start
 
@@ -77,6 +80,92 @@ Unverified points:
 - `pdo_sqlite` is present, and WAL mode works on the DreamHost file system. If WAL fails, set `journal_mode=DELETE` in `lib/core.php`.
 - `REMOTE_ADDR` is the real client address (no proxy in front). Behind a proxy, all clients share one rate limit.
 - Use HTTPS only. Basic auth sends the password in clear text on HTTP.
+
+## Members hub
+
+The contract is in `docs/spec.md`, section 7a.
+
+### Local start
+
+Make `receiver/config.php` with a hub config. Example for the demo (`npm start` serves the demo on port 8787):
+
+```php
+<?php return [
+    'admin_user' => 'admin', 'admin_password_hash' => '…', // php scripts/make-password-hash.php
+    'anonymous' => false,
+    'family' => [
+        'projects' => ['demo' => ['http://127.0.0.1:8787']],
+        'hub_origin' => 'http://127.0.0.1:8788',
+        'dev' => true,
+    ],
+];
+```
+
+```
+php -S 127.0.0.1:8788 -t demo receiver/router.php   # the hub
+npm start                                     # the demo site
+```
+
+Then add `data-members="http://127.0.0.1:8788"` to the script tag of a demo page. Do not commit that change.
+
+### Owner pages
+
+`<hub>/pinz/inbox/` with HTTP Basic:
+
+| Page | What |
+| --- | --- |
+| `?view=members` | Add a member, make a new link, revoke. The page shows a link one time only. |
+| `?view=notes` | All shared notes: filters for status and project, resolve, delete, CSV export. This is the default page of a hub. |
+| `?view=submissions` | Anonymous messages of the receiver. |
+
+- **New link** stops the old link and ends the sessions of the member. It also lets a revoked member in again.
+- **Revoke** stops the link and ends the sessions. The notes stay on the board.
+- **Delete** removes the content of a note. The note does not come back when the author sends it again.
+- Send each link to one person only. A person who has the link sends with that name.
+
+### Install on a host (unverified on DreamHost)
+
+Nobody installed the hub on a real host yet. Check each step.
+
+```
+~/pinz-private/              # outside the web root
+  lib/                       # copy of receiver/lib
+  config.php                 # hub config, see config.example.php
+  data/                      # SQLite file (db_path); mode 700
+~/pinz.example.org/          # web root of the hub
+  .htaccess                  # see below
+  hub.php                    # from receiver/public/
+  pinz/inbox/index.php       # from receiver/public/inbox/
+  pinz/inbox/.htaccess       # as in "DreamHost layout"
+```
+
+`.htaccess` of the hub web root:
+
+```
+SetEnv PINZ_LIB /home/USER/pinz-private/lib
+SetEnv PINZ_CONFIG /home/USER/pinz-private/config.php
+RewriteEngine On
+RewriteRule ^(api/(me|notes|notes/withdraw|logout)|k/[^/]*)$ hub.php [L]
+```
+
+Then:
+
+1. Set `family` in the config: each project with its exact origins, `cookie_domain` (the common domain) and `hub_origin`. Leave `dev` unset.
+2. Set `db_path`, `admin_password_hash` and `anonymous => false`.
+3. Serve the hub on HTTPS only. The cookies have `Secure`.
+4. Open `<hub>/pinz/inbox/?view=members` and add a member.
+5. On each site, set `data-members` to `hub_origin` and `data-site` to the project name.
+
+Check on the real host:
+- `SetEnv` reaches PHP, `pdo_sqlite` is present, and WAL works in the private folder.
+- Basic auth works (the `HTTP_AUTHORIZATION` rule).
+- From a page of a site, the browser sends the `__Host-pinz_s` cookie to the hub. Check Chrome, Safari and Firefox.
+- PHP 8.1: the tests ran on PHP 8.5 only.
+
+Notes for the owner:
+- The token is part of the link path, so the access log of the hub records it. If a link leaks, use **Revoke** and then **New link**.
+- Back up the SQLite file. It holds the members, the sessions and the notes.
+- The hub keeps the notes until you delete them.
 
 ## Behavior notes
 

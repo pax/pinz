@@ -6,8 +6,8 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 
 | # | Decision | Why | Cost of the alternative |
 |---|---|---|---|
-| D1 | **Parked 2026-12-06 by owner decision.** v1 is JavaScript only; feedback and lists go out by email (`mailto:`), CSV or JSON backup. The reference receiver and inbox stay in `receiver/` (**PHP 8.1+ with PDO SQLite**, no framework), unchanged, for later. Original decision: | The pilot `ins.gov2.ro` is static files on DreamHost, which runs PHP only. A same-origin receiver there must be PHP. `php -S` also gives the one-command local start. | A Node or Python receiver cannot run on DreamHost. It needs a second origin (CORS, cookies, a VPS service) for the pilot. |
-| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, launcher and badge, feedback, notes, the label of the list tab) plus three lazy ES modules with shared chunks (`chunk-*.js`): `pinz-list.js` (All notes, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page), `pinz-annotate.js` (Penciled + sync; loaded when annotation mode is on or the page has highlights, and `CSS.highlights` exists; D13) and `pinz-markers.js` (element outlines and pins; loaded when the page has an element note). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
+| D1 | **Parked 2026-12-06 by owner decision.** v1 is JavaScript only; feedback and lists go out by email (`mailto:`), CSV or JSON backup. The reference receiver and inbox stay in `receiver/` (**PHP 8.1+ with PDO SQLite**, no framework) for later. **Changed 2026-12-23:** `receiver/` also holds the optional members hub (D15). A site without `data-members` still needs no server, and the anonymous `submit` stays parked. Original decision: | The pilot `ins.gov2.ro` is static files on DreamHost, which runs PHP only. A same-origin receiver there must be PHP. `php -S` also gives the one-command local start. | A Node or Python receiver cannot run on DreamHost. It needs a second origin (CORS, cookies, a VPS service) for the pilot. |
+| D2 | The widget is **vanilla JS, bundled with esbuild**. `pinz.js` (classic script: bootstrap, launcher and badge, feedback, notes, the label of the list tab) plus three lazy ES modules with shared chunks (`chunk-*.js`): `pinz-list.js` (All notes, exports, jump; loaded on first open of the tab or when a jump is pending; works on every page), `pinz-annotate.js` (Penciled + sync; loaded when annotation mode is on or the page has highlights, and `CSS.highlights` exists; D13) and `pinz-markers.js` (element outlines and pins; loaded when the page has an element note). A fourth lazy module, `pinz-members.js`, loads only in a member browser (D15). | One script tag, no framework (handoff). The highlight code loads only on pages that opt in and on browsers with the CSS Custom Highlight API. | Vite or Rollup: more config for the same output. One bundle: every page pays for Penciled. |
 | D3 | Pin `penciled` to **exactly 0.5.3** (MIT, verified 2026-12-06). Bundle it with its dependency `@floating-ui/dom`. Keep both license texts in `licenses/` of the build and the legal comments in the bundle. | Handoff: pin the verified version, keep the notice, serve it from our own host. | — |
 | D4 | Local storage is **IndexedDB**, database `pinz`, with one record per item. No localStorage for data. localStorage holds only the form draft and UI state. | Per-record writes. Two tabs cannot overwrite each other's items. The cross-page list reads closed pages. | A localStorage blob: last-writer-wins across tabs. |
 | D5 | Pinz UI renders in a **Shadow DOM** host. The Penciled toolbar stays in `document.body` (its default) with `styles.css` loaded on the page. | Isolates Pinz from site CSS. Penciled needs its CSS on the page in any case, because the page paints the highlights. | Penciled in the shadow root: its CSS must load twice. |
@@ -19,23 +19,24 @@ Source of requirements: `docs/implementation-handoff.md` (the handoff). This fil
 | D11 | Tests: **Playwright** (`@playwright/test`) for the acceptance checks, on Chromium, WebKit and Firefox. PHP receiver tests: plain PHP script `receiver/tests/run.php`, no PHPUnit. | The checks are browser behaviors. WebKit stands in for Safari. | — |
 | D13 | **Highlights on demand.** Penciled starts in `readOnly` mode, and only when the page has stored highlights. The first click on the launcher turns on **annotation mode** (Penciled editing) and stores it in `sessionStorage['pinz.mode.{site}']` (`on` or `off`). A switch in the panel header turns it off again (back to `readOnly`, or no Penciled when the page has no highlights). `pinz-annotate.js` loads only in these two cases. A cross-page jump (D7) needs only `readOnly`. Element markers (`pinz-markers.js`) load only when the page has an element note. | Before B6, the Penciled toolbar opened on every text selection at page load, before the visitor chose to use Pinz. A visitor who only reads must not see a tool. A page without highlights needs no 40 kB of Penciled. | Always on (B3 behavior): toolbar interrupts normal text selection (copy, search). A per-page opt-in attribute: the site owner decides, the visitor cannot. |
 | D12 | No git commits by the agents. The owner commits. | Repository has no first commit yet; the owner decides its shape. | — |
-| D14 | **Send feedback to a Google Form.** `data-gform` (or `PinzConfig.gform`) holds the pre-filled link of a form. Its answers `MESSAGE` (required), `PAGE` and `DETAILS` mark the questions; other pre-filled answers are sent as constants. Only long `docs.google.com/forms/d/e/<ID>/viewform` links are valid; `forms.gle` and bad links give a `console.warn` and the email handoff. Channel order: `data-endpoint`, then `data-gform`, then email. Pinz sends `POST …/formResponse` with `fetch` and `mode: 'no-cors'`. A resolved promise shows the receipt (Google does not confirm the save); a rejected one shows an error and **Open email**. A filled honeypot shows the receipt and sends nothing. | No API key, no server, no sign-up. The answers go to the form's response sheet. | Apps Script web app: confirms the send, but needs a deploy and a `text/plain` body to avoid a CORS preflight (later). Form services such as Formspree: sign-up and a third party. |
+| D14 | **Send feedback to a Google Form.** `data-gform` (or `PinzConfig.gform`) holds the pre-filled link of a form. Its answers `MESSAGE` (required), `PAGE` and `DETAILS` mark the questions; other pre-filled answers are sent as constants. Only long `docs.google.com/forms/d/e/<ID>/viewform` links are valid; `forms.gle` and bad links give a `console.warn` and the email handoff. Channel order: the members hub with a valid session (D15), then `data-endpoint`, then `data-gform`, then email. Pinz sends `POST …/formResponse` with `fetch` and `mode: 'no-cors'`. A resolved promise shows the receipt (Google does not confirm the save); a rejected one shows an error and **Open email**. A filled honeypot shows the receipt and sends nothing. | No API key, no server, no sign-up. The answers go to the form's response sheet. | Apps Script web app: confirms the send, but needs a deploy and a `text/plain` body to avoid a CORS preflight (later). Form services such as Formspree: sign-up and a third party. |
+| D15 | **Members hub** (brief `docs/briefs/B11-members-hub.md`, 2026-12-23). Optional. A hub (`receiver/`, one for the sites of one domain) gives each member a personal link and keeps a shared board for each project. `data-site` is the project name. `data-members` holds the hub origin. A sent note is visible to all members, with the display name of its author. Nothing leaves the browser without a click. Contract: section 7a. | A community of reviewers reads the notes of each other. A visitor without a link sees no change and causes no request. | A third-party comment service: the data leaves the owner. Accounts with passwords: sign-up, reset and e-mail storage. |
 
 ## 2. Repository layout
 
 ```
 package.json            # devDependencies only: esbuild, penciled@0.5.3 (exact), @playwright/test
-scripts/build.mjs       # esbuild [outDir, default build]: pinz.js, pinz-list.js, pinz-annotate.js, pinz-markers.js, chunk-*.js, penciled.css, licenses/
+scripts/build.mjs       # esbuild [outDir, default build]: pinz.js, pinz-list.js, pinz-annotate.js, pinz-markers.js, pinz-members.js, chunk-*.js, penciled.css, licenses/
 scripts/release.mjs     # npm run release -- x.y.z: checks, tests, version, dist/, commit, local tag
 scripts/serve.mjs       # npm start: Node static server (port 8787): demo/ and /pinz/* from build/ (sends CORS *)
 src/                    # widget source (ES modules)
 build/                  # dev build output (gitignored): npm start and the e2e tests
 dist/                   # release output, tracked in git (jsDelivr serves from the tag); only the release script writes it
-receiver/               # PHP receiver + inbox (parked, D1)
-  public/               # files served under /pinz/ (api/, inbox/)
+receiver/               # PHP receiver + inbox (parked, D1) and the members hub (D15)
+  public/               # hub.php (hub: /api/, /k/) and the files served under /pinz/ (api/, inbox/)
   lib/                  # PHP code outside the web root
   config.example.php
-  tests/run.php
+  tests/run.php         # receiver tests; includes tests/hub.php
 demo/                   # multipage demo site (static HTML)
 tests/e2e/              # Playwright acceptance checks (parked/ = receiver tests, not run)
 docs/
@@ -60,6 +61,7 @@ docs/
 | `data-site` | yes | Site key. Scopes all local data and submissions. |
 | `data-endpoint` | no | URL for `POST` of feedback. Parked (D1). Without it, **Send feedback** uses `data-gform` (D14) or else the email handoff. |
 | `data-email` | no | Recipient for the `mailto:` handoff (**Send feedback**, **Email** in the list, per-item **Email**). Without it, the email has no recipient. The **Send feedback** tab is shown in both cases. |
+| `data-members` | no | Origin of a members hub (D15). `https`, or `http` on `127.0.0.1` and `localhost`. A bad value gives a `console.warn` and is ignored. The extension ignores it. |
 | `data-root` | no | CSS selector of the content root for highlights. Default `main`, else `body`. |
 | `data-credit` | no | `false` hides the small "Pinz" link in the panel footer. Default: shown. |
 | `data-annotate` | no | `true` (default) allows text highlights (annotation mode, D13). `false` disables them. The page can also opt out with `data-pinz-annotate="false"` on the root. |
@@ -83,7 +85,7 @@ Global API: `window.Pinz = { open(tab?), close(), refresh(), version }`.
 ## 4a. Launcher, badge, markers
 
 - The launcher is a round icon button. Accessible name: `Feedback and notes` (`Feedback și notițe`), with `, {n} open notes on this page` when items are open, or `, all notes on this page are done` (a dot, no number) when all are done. The count covers items of the current `pageKey` with status `open`, of all three kinds. It updates after each item write (`pinz:items` event from the store) and after navigation.
-- Tabs: **Feedback**, **This page**, **All notes** (`Feedback`, `Pagina`, `Toate notițele`). They fit on one row.
+- Tabs: **Feedback**, **This page**, **All notes** (`Feedback`, `Pagina`, `Toate notițele`). They fit on one row. A member also has **Shared** (`Comune`, D15), after **Feedback**. The badge counts private notes only.
 - Pins: a `button` in a fixed layer of the Pinz shadow root, at the top-right corner of the element. They follow `resize`, `scroll` (one `requestAnimationFrame` per frame) and DOM changes in the content root (`MutationObserver`, throttled to 150 ms). A click opens **This page**, scrolls to the note and focuses it.
 - The reply-email field of the feedback form shows only when `data-endpoint` or `data-gform` is set.
 
@@ -132,7 +134,9 @@ Store `items` — key path `id`, index `site`, index `pageKey`. One record per P
   quote,           // 'text': copy of the annotation quote, for the list when the page is closed
                    // legacy import: the old `selection` field (context only, not anchored)
   createdAt, updatedAt,
-  sent: [{ submissionId, receiptId, at }]   // receipts of snapshots sent from this item
+  sent: [{ submissionId, receiptId, at }    // receipts of snapshots sent from this item
+       | { hub, at, rev }],                 // hub sends (D15); rev = the updatedAt that the hub got
+  withdrawn        // hub origin: the author withdrew this note there (D15)
 }
 ```
 
@@ -165,7 +169,39 @@ Responses: `201` with a receipt on first save; `200` with the **same** receipt f
 
 The client sends only what the form displays. On any failure the form keeps its content (draft in `localStorage['pinz.draft.{site}']`, cleared only after a receipt).
 
-## 8. Inbox (parked, D1)
+## 7a. Members hub contract (D15)
+
+Server config: `family` with `projects` (name => exact origins), `cookie_domain`, `hub_origin`, `dev` (local HTTP only; the hub refuses it on HTTPS) and `notes_per_hour`. `anonymous => false` turns section 7 off.
+
+- `GET /k/<token>?to=<url>`: a valid token makes a new session and two cookies, then `303` to `to`. `to` must start with the exact origin of a project. A missing or bad `to` gives a plain page with the project links. An unknown token gives `403`. The answer has `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+- Session cookie `__Host-pinz_s`: random, `HttpOnly; Secure; SameSite=Lax; Path=/`, 180 days. The hub stores only its SHA-256.
+- Marker cookie `pinz_m=1`: `Domain=<cookie_domain>; Secure; SameSite=Lax`, 180 days, readable by scripts. `pinz.js` loads `pinz-members.js` only when it sees the marker. A `401` clears it.
+- In `dev` mode the names have no `__Host-` prefix, no `Secure` and no `Domain`.
+- Each API call needs an allowed `Origin` and the header `X-Pinz: 1`. The project of the request must own the origin. The hub answers with that exact origin in `Access-Control-Allow-Origin`, with `Allow-Credentials` and `Vary: Origin`. `OPTIONS` needs no session.
+
+| Call | Result |
+|---|---|
+| `GET /api/me?project=` | `{ name }` or `401` |
+| `GET /api/notes?project=&page_key=` | `{ notes }`, newest first, maximum 500. `page_key` is optional. Fields: the note record, `author`, `mine`, `status`, `received_at`. No member id, token or IP value. |
+| `POST /api/notes` | `{ project, notes }`, maximum 50 notes and 256 KB. `{ results: [{ id, result, field? }] }`. One bad note does not stop the others. |
+| `POST /api/notes/withdraw` | `{ project, id }`, only for the author. Removes the content of the row. |
+| `POST /api/logout` | Ends the session and clears both cookies. |
+
+`result` is `created`, `updated`, `unchanged`, `conflict` (the id of another member), `withdrawn`, `rate_limited`, `invalid`, `invalid_type`, `too_long` or `server_error`.
+
+Note record: `id`, `kind` (`page`, `site`, `element`, `text`), `page_key`, `document_id`, `clean_url`, `title`, `version`, `note`, `quote`, `target` (keys of section 5), `highlight` (Penciled record), `created_at`, `updated_at` (UTC). Rules: an older `updated_at` than the stored one gives `unchanged`. `clean_url` must be on an origin of the project. Limits: `note` 5,000 characters, `quote` 2,000, each `target` string 2,000, `highlight` 16 KB; 300 new notes for each member and hour. A withdrawn note stays withdrawn.
+
+Widget rules:
+- A note counts as unsent when no `sent` entry of this hub has its current `updatedAt`. A send does not change `updatedAt`. A withdrawn note never counts.
+- For a `text` item, `note` is the comment of the highlight record.
+- A message of the **Feedback** tab goes to the board as kind `page`. General feedback, and page feedback without the page URL, goes as kind `site`: `clean_url` is the site root; `page_key`, `title` and `target` are empty.
+- When the form holds a local note as it is, the hub gets that note with its own id.
+- A failed hub send keeps the draft and offers the next channel as a button. Pinz never sends there by itself. A `401` ends the member mode and keeps the draft.
+- All text from the hub goes into the page as text. A link becomes an `href` only for `http(s)` on the origin of the site.
+
+## 8. Inbox (parked, D1; members hub, D15)
+
+On a members hub the same URL also has **Notes** (project filter, status, delete, CSV) and **Members** (add, new link, revoke).
 
 `/pinz/inbox/` (HTML, server-rendered, every field escaped as plain text). Filters: status (open/resolved/all), page (exact `page_url` or text contains). Toggle status with `POST` + CSRF token. `GET /pinz/inbox/export.csv` with the current filters. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR get a leading `'`. Every inbox route requires auth (D10).
 
@@ -181,4 +217,6 @@ The client sends only what the form displays. On any failure the form keeps its 
 
 ## 10. Measurements to report
 
-Gzip and raw sizes of `pinz.js`, `pinz-list.js`, `pinz-annotate.js`, the shared chunks, `penciled.css`; browser names and versions tested; upstream limitations found.
+Gzip and raw sizes of `pinz.js`, `pinz-list.js`, `pinz-annotate.js`, `pinz-members.js`, the shared chunks, `penciled.css`; browser names and versions tested; upstream limitations found.
+
+Size budget of `pinz.js`: **14,000 B with `gzip -9`** (owner decision 2026-12-23; before: 12 kB).
