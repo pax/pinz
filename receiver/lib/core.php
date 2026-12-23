@@ -1,5 +1,5 @@
 <?php
-// Pinz receiver core: config, database, auth, CSV, rate limit. PHP 8.1+.
+// Pinz receiver core: config, database, auth, CSV, rate limit, hub settings. PHP 8.1+.
 declare(strict_types=1);
 
 function pinz_config(): array
@@ -19,8 +19,22 @@ function pinz_config(): array
         'rate_per_day' => 100,
         'inbox_url' => '/pinz/inbox/',
         'debug' => false,
+        'anonymous' => true, // POST /pinz/api/submit. A members hub sets it to false.
+        'family' => [],      // members hub (B11); empty means no hub
     ], is_array($user) ? $user : []);
     return $cfg;
+}
+
+// Members hub settings, or null when the config has no projects.
+function pinz_family(): ?array
+{
+    $f = pinz_config()['family'];
+    if (empty($f['projects'])) return null;
+    $f += ['cookie_domain' => '', 'hub_origin' => '', 'dev' => false, 'notes_per_hour' => 300];
+    $f['projects'] = array_map(fn($list) => array_map(fn($o) => rtrim($o, '/'), (array) $list), $f['projects']);
+    $f['hub_origin'] = rtrim($f['hub_origin'], '/');
+    $f['dev'] = $f['dev'] === true;
+    return $f;
 }
 
 function pinz_log(string $msg): void
@@ -38,9 +52,28 @@ function pinz_db(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
-    $db->exec('PRAGMA journal_mode=WAL');
     $db->exec('PRAGMA busy_timeout=5000');
-    if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 1) {
+    // The change to WAL on a new database does not use the busy timeout, so parallel first requests must retry.
+    for ($try = 1; ; $try++) {
+        try {
+            $db->exec('PRAGMA journal_mode=WAL');
+            break;
+        } catch (PDOException $e) {
+            if ($try >= 50) throw $e;
+            usleep(100000);
+        }
+    }
+    pinz_migrate($db);
+    return $db;
+}
+
+// Upgrades the database to version 2. The write lock lets only one request upgrade at a time.
+function pinz_migrate(PDO $db): void
+{
+    $version = fn(): int => (int) $db->query('PRAGMA user_version')->fetchColumn();
+    if ($version() >= 2) return;
+    $db->exec('BEGIN IMMEDIATE');
+    if ($version() < 1) {
         $db->exec('CREATE TABLE IF NOT EXISTS submissions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             submission_id TEXT NOT NULL UNIQUE,
@@ -64,7 +97,50 @@ function pinz_db(): PDO
         $db->exec('CREATE INDEX idx_sub_status ON submissions (status, id)');
         $db->exec('PRAGMA user_version=1');
     }
-    return $db;
+    if ($version() < 2) {
+        $db->exec('CREATE TABLE members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            revoked_at TEXT
+        )');
+        $db->exec('CREATE TABLE sessions (
+            id_hash TEXT PRIMARY KEY,
+            member_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        )');
+        // A withdrawn or deleted note keeps its row without content, so an old copy cannot bring it back.
+        // No CHECK on visibility: a later version adds values without a rebuild of the table.
+        $db->exec('CREATE TABLE notes (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL UNIQUE,
+            member_id INTEGER NOT NULL,
+            project TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            page_key TEXT NOT NULL DEFAULT "",
+            document_id TEXT NOT NULL DEFAULT "",
+            clean_url TEXT NOT NULL DEFAULT "",
+            title TEXT NOT NULL DEFAULT "",
+            version TEXT NOT NULL DEFAULT "",
+            note TEXT NOT NULL DEFAULT "",
+            quote TEXT NOT NULL DEFAULT "",
+            target TEXT NOT NULL DEFAULT "null",
+            highlight TEXT NOT NULL DEFAULT "null",
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            received_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT "open",
+            visibility TEXT NOT NULL DEFAULT "members",
+            withdrawn_at TEXT
+        )');
+        $db->exec('CREATE INDEX idx_notes_board ON notes (project, page_key)');
+        $db->exec('CREATE INDEX idx_notes_member ON notes (member_id, received_at)');
+        $db->exec('CREATE INDEX idx_sessions_member ON sessions (member_id)');
+        $db->exec('PRAGMA user_version=2');
+    }
+    $db->exec('COMMIT');
 }
 
 function pinz_json(int $code, array $data, array $headers = []): never
@@ -133,6 +209,11 @@ function pinz_rate_limited(PDO $db, string $ipHash): bool
         if ((int) $q->fetchColumn() >= $max) return true;
     }
     return false;
+}
+
+function pinz_h(string $s): string
+{
+    return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function pinz_csv_cell(string $v): string

@@ -11,4 +11,19 @@ return [
     'rate_per_day' => 100,
     'inbox_url' => '/pinz/inbox/',
     'debug' => false,
+
+    // Anonymous messages on /pinz/api/submit.
+    'anonymous' => true,
+
+    // Members hub (brief B11). An example of a hub config; remove the comment marks to use it.
+    // 'anonymous' => false,
+    // 'family' => [
+    //     'projects' => [ // project name => exact origins, without a trailing slash
+    //         'evenimente' => ['https://evenimente.dordeduca.ro'],
+    //     ],
+    //     'cookie_domain' => 'dordeduca.ro',
+    //     'hub_origin' => 'https://pinz.dordeduca.ro',
+    //     'dev' => false,          // true only for local HTTP; the hub refuses it on HTTPS
+    //     'notes_per_hour' => 300, // new notes for each member
+    // ],
 ];

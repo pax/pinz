@@ -25,6 +25,7 @@ function pinz_str(array $in, string $key, int $max, bool $required = false): str
 function pinz_handle_submit(): never
 {
     $cfg = pinz_config();
+    if (!$cfg['anonymous']) pinz_fail(404, 'not_found');
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         pinz_json(405, ['error' => 'method_not_allowed', 'field' => ''], ['Allow: POST']);
     }

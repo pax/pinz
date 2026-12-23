@@ -1,11 +1,30 @@
 <?php
 // Owner inbox (spec section 8, D10): list, filters, status toggle, CSV export.
+// With a members hub, the same URL also serves the notes and the members (owner.php).
 declare(strict_types=1);
 require_once __DIR__ . '/core.php';
+require_once __DIR__ . '/owner.php';
 
-function pinz_h(string $s): string
+// Start of an owner page, up to <body>.
+function pinz_head(string $title): void
 {
-    return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    header('Content-Type: text/html; charset=utf-8');
+    ?><!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= pinz_h($title) ?></title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1rem;color:#1b1b1b}
+form.f{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.item{border:1px solid #bbb;border-radius:6px;padding:.75rem 1rem;margin:0 0 .75rem}
+.item.resolved{background:#f2f2f2}
+.meta{color:#555;font-size:.875rem}
+.msg{white-space:pre-wrap;margin:.5rem 0;overflow-wrap:anywhere}
+blockquote{margin:.5rem 0;padding-left:.75rem;border-left:3px solid #999;white-space:pre-wrap;overflow-wrap:anywhere}
+button,input,select{font:inherit;padding:.25rem .5rem}
+form.b{display:inline-block;margin:0 .5rem 0 0;vertical-align:top}
+code{overflow-wrap:anywhere}
+</style></head><body>
+<?php
 }
 
 function pinz_inbox_filters(): array
@@ -43,12 +62,18 @@ function pinz_handle_inbox(): never
     header('X-Content-Type-Options: nosniff');
 
     if ($method === 'POST') {
-        $f = pinz_inbox_filters();
         $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
         if (!hash_equals(pinz_csrf_token($user), $token)) {
             http_response_code(403);
             exit("Invalid CSRF token.\n");
         }
+    }
+    $hub = pinz_family() !== null;
+    $view = ($method === 'POST' ? $_POST : $_GET)['view'] ?? null;
+    if ($hub && $view !== 'submissions') pinz_handle_owner($user, $view === 'members' ? 'members' : 'notes', $path);
+
+    if ($method === 'POST') {
+        $f = pinz_inbox_filters();
         $status = $_POST['status'] ?? '';
         $id = filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT);
         if (!in_array($status, ['open', 'resolved'], true) || $id === false) {
@@ -56,7 +81,7 @@ function pinz_handle_inbox(): never
             exit("Bad request.\n");
         }
         pinz_db()->prepare('UPDATE submissions SET status = ? WHERE id = ?')->execute([$status, $id]);
-        header('Location: ' . $cfg['inbox_url'] . '?' . http_build_query($f), true, 303);
+        header('Location: ' . $cfg['inbox_url'] . '?' . http_build_query($f + ($hub ? ['view' => 'submissions'] : [])), true, 303);
         exit;
     }
     if ($method !== 'GET' && $method !== 'HEAD') {
@@ -80,25 +105,15 @@ function pinz_handle_inbox(): never
         exit;
     }
 
-    header('Content-Type: text/html; charset=utf-8');
     $csrf = pinz_csrf_token($user);
     $rows = pinz_inbox_query($f, 500)->fetchAll();
-    $qs = pinz_h(http_build_query($f));
-    ?><!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pinz inbox</title>
-<style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1rem;color:#1b1b1b}
-form.f{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
-.item{border:1px solid #bbb;border-radius:6px;padding:.75rem 1rem;margin:0 0 .75rem}
-.item.resolved{background:#f2f2f2}
-.meta{color:#555;font-size:.875rem}
-.msg{white-space:pre-wrap;margin:.5rem 0;overflow-wrap:anywhere}
-blockquote{margin:.5rem 0;padding-left:.75rem;border-left:3px solid #999;white-space:pre-wrap;overflow-wrap:anywhere}
-button,input,select{font:inherit;padding:.25rem .5rem}
-</style></head><body>
+    $qs = pinz_h(http_build_query($f + ($hub ? ['view' => 'submissions'] : [])));
+    pinz_head('Pinz inbox');
+    if ($hub) pinz_owner_nav();
+    ?>
 <h1>Pinz inbox</h1>
 <form class="f" method="get" action="<?= pinz_h($cfg['inbox_url']) ?>">
+<?php if ($hub): ?><input type="hidden" name="view" value="submissions"><?php endif ?>
 <select name="status" aria-label="Status"><?php foreach (['open', 'resolved', 'all'] as $s): ?>
 <option value="<?= $s ?>"<?= $f['status'] === $s ? ' selected' : '' ?>><?= $s ?></option><?php endforeach ?></select>
 <input type="search" name="q" value="<?= pinz_h($f['q']) ?>" placeholder="Page URL or title">
@@ -122,6 +137,7 @@ button,input,select{font:inherit;padding:.25rem .5rem}
 <input type="hidden" name="status" value="<?= $r['status'] === 'open' ? 'resolved' : 'open' ?>">
 <input type="hidden" name="status_filter" value="<?= pinz_h($f['status']) ?>">
 <input type="hidden" name="q" value="<?= pinz_h($f['q']) ?>">
+<?php if ($hub): ?><input type="hidden" name="view" value="submissions"><?php endif ?>
 <button><?= $r['status'] === 'open' ? 'Mark resolved' : 'Reopen' ?></button>
 </form>
 </article>
