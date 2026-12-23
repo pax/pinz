@@ -39,7 +39,7 @@
 - [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.
 - [x] Hub records for host sites, 1.2.0 (brief: `fomo-gobbler/docs/briefs/2026-12-23-one-feedback-system.md`, part A): `app` and `data`, `Pinz.member`, roles, signed proof, export, status, token import. Branch `hub-records`, 2026-12-23. Not merged, not released, not installed.
 - [x] `hub-records` merged, 1.2.0 released, hub upgraded with keys for `evenimente` and `agenda`, 2026-12-24.
-- [ ] Waits for owner: approve the 8 display names of the fomo token import (all members see them), then run `import-tokens.php` without `--dry-run`. Then fomo-gobbler can deploy its part.
+- [x] fomo tokens imported to the hub: 8 members, 1 of them editor on both projects (names approved by the owner), 2026-12-24. The deploy of the portal is in the fomo-pinz session.
 - [ ] Before votes and comments of fomo (B7): `GET /api/notes` needs a filter by `app`, and the **Shared** tab must leave out vote records. Today the limit of 500 records counts all types.
 - [ ] Before a role `owner` (fomo B8): store the role at the time of the send. The export gives the current role, so a change of the role also changes old records.
 - [ ] After some weeks without faults: delete `lib-1.1.0`, `config-1.1.0.php` and `before-1.2.0.sqlite` in `~/pinz-private` on the host.

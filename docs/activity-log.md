@@ -19,7 +19,7 @@
 
 ### 2026-12-24 — Release v1.2.0; hub upgraded (Opus)
 
-- **Done:** Reviewed and merged `hub-records` (built in the fomo-pinz session). Tests: 240 server, 50 unit, 124 e2e passed and 2 skipped. `main` and `v1.2.0` pushed (owner's yes); `@1` gives 1.2.0 and the CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 5,026 B (gzip -9). Hub: backup, new `lib/`, new rewrite rule, keys in `~/pinz-private/keys.php`, database version 3; the existing member stayed. Checked on the host (PHP 8.4) with a temporary member, removed after: link, role, signed proof, send, export, status; the key of one project does not open the other. Trial token import: 8 names, 0 skipped, nothing saved.
+- **Done:** Reviewed and merged `hub-records` (built in the fomo-pinz session). Tests: 240 server, 50 unit, 124 e2e passed and 2 skipped. `main` and `v1.2.0` pushed (owner's yes); `@1` gives 1.2.0 and the CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 5,026 B (gzip -9). Hub: backup, new `lib/`, new rewrite rule, keys in `~/pinz-private/keys.php`, database version 3; the existing member stayed. Checked on the host (PHP 8.4) with a temporary member, removed after: link, role, signed proof, send, export, status; the key of one project does not open the other. Trial token import: 8 names, 0 skipped, nothing saved. Then the real import on the owner's yes: 8 imported.
 - **Hard:** Nothing failed.
 - **Decided:** The portal loads the exact `@v1.2.0`, not `@1`. Reason: a browser keeps an old `@1` file for up to 7 days, and without `Pinz.member` the form of a member does not show. Old hub files stay on the host for a rollback.
 
