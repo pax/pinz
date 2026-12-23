@@ -30,7 +30,7 @@
 - [x] B11 S1 to S3 — Members hub: server, widget and docs, local only (`docs/briefs/B11-members-hub.md`, report `docs/reports/B11-report.md`). Reviewed by Opus, 2026-12-23. Not released and not installed.
 - [x] B11 S0 — host and cookie test on `pinz.dordeduca.ro`, passed 2026-12-23 (PHP 8.4.29, SQLite 3.45.1, three browsers). The probe is removed.
 - [x] B11 S4 — hub installed on `pinz.dordeduca.ro`, Pinz 1.1.0 released, 2026-12-23.
-- [ ] Waits for owner: set the password of the hub owner pages (`php ~/pinz-private/set-password.php` on the host). Until then the owner pages answer 503 and nobody can add members.
+- [x] Password of the hub owner pages is set, 2026-12-23.
 - [ ] B11: `data-members` on `evenimente` and `agenda` (work and deploy in the fomo-gobbler repo). Then check the live board with a real member link.
 - [x] Daily backup of the hub database on the host, 14 copies in `~/pinz-private/backup` (`receiver/backup.sh`, cron), 2026-12-23. The copies are on the same host only.
 - [x] The live guide (branch `gh-pages`) has the `data-members` lines, 2026-12-23.
@@ -38,7 +38,11 @@
 - [ ] Feedback form draws over another tab when the visitor changes the tab during a send (`src/ui/feedback.js`, `render`). Older than B11, found by the B11 build.
 - [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.
 - [x] Hub records for host sites, 1.2.0 (brief: `fomo-gobbler/docs/briefs/2026-12-23-one-feedback-system.md`, part A): `app` and `data`, `Pinz.member`, roles, signed proof, export, status, token import. Branch `hub-records`, 2026-12-23. Not merged, not released, not installed.
-- [ ] Waits for owner: merge `hub-records`, release 1.2.0, and upgrade the hub (steps in `receiver/README.md`: `.htaccess` line, `keys`, files). Then part B in fomo-gobbler.
+- [x] `hub-records` merged, 1.2.0 released, hub upgraded with keys for `evenimente` and `agenda`, 2026-12-24.
+- [ ] Waits for owner: approve the 8 display names of the fomo token import (all members see them), then run `import-tokens.php` without `--dry-run`. Then fomo-gobbler can deploy its part.
+- [ ] Before votes and comments of fomo (B7): `GET /api/notes` needs a filter by `app`, and the **Shared** tab must leave out vote records. Today the limit of 500 records counts all types.
+- [ ] Before a role `owner` (fomo B8): store the role at the time of the send. The export gives the current role, so a change of the role also changes old records.
+- [ ] After some weeks without faults: delete `lib-1.1.0`, `config-1.1.0.php` and `before-1.2.0.sqlite` in `~/pinz-private` on the host.
 - [ ] Hub: an edit by the author keeps the status `accepted` or `rejected` (as `resolved` in 1.1.0). Decide after the first use if an edit must open the note again.
 - [ ] Later for B11: notes that show only after a confirmation (owner, 2026-12-23), painted highlights of other members, replies or reactions.
 - [ ] Receiver and inbox (parked 2026-12-06 by owner decision; code in `receiver/`, e2e tests in `tests/e2e/parked/`). To resume: restore a PHP server script for `npm start` (removed `scripts/start.sh`), set `data-endpoint` on the demo pages, re-run the parked tests, check DreamHost (PHP 8.1+, `pdo_sqlite`, inbox password).
