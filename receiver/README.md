@@ -146,7 +146,12 @@ SetEnv PINZ_LIB /home/USER/pinz-private/lib
 SetEnv PINZ_CONFIG /home/USER/pinz-private/config.php
 RewriteEngine On
 RewriteRule ^(api/(me|notes|notes/withdraw|logout)|k/[^/]*)$ hub.php [L]
+<IfModule mod_expires.c>
+ExpiresActive Off
+</IfModule>
 ```
+
+DreamHost adds its own `Cache-Control: max-age` header to PHP answers. The last block stops it, so that only the `no-store` of the hub remains.
 
 Then:
 

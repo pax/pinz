@@ -28,8 +28,8 @@
 - [ ] B6 follow-ups: several notes on one element show one pin (it opens the first note). A pin for an element inside a scroll container stays visible when the element scrolls out of its container. Markers and pins are not tested with `data-markers="false"` in e2e.
 
 - [x] B11 S1 to S3 — Members hub: server, widget and docs, local only (`docs/briefs/B11-members-hub.md`, report `docs/reports/B11-report.md`). Reviewed by Opus, 2026-12-23. Not released and not installed.
-- [ ] Waits for owner: B11 S0 — create `pinz.dordeduca.ro` on the shared host (DNS, HTTPS, PHP 8.1+), and allow the upload of a temporary probe that checks SQLite and the login cookie.
-- [ ] B11 S4 — after S0: install the hub on `pinz.dordeduca.ro`, release Pinz 1.1.0, add `data-members` to one site (upload and release need the owner's yes). Before it: tell members about the personal link in `docs/quick-guide.md`; update `docs/guide.md` and `docs/verification.md`.
+- [x] B11 S0 — host and cookie test on `pinz.dordeduca.ro`, passed 2026-12-23 (PHP 8.4.29, SQLite 3.45.1, three browsers). The probe is removed.
+- [ ] Waits for owner: B11 S4 — install the hub on `pinz.dordeduca.ro`, release Pinz 1.1.0, add `data-members` to one site (upload and release need the owner's yes). Before it: tell members about the personal link in `docs/quick-guide.md`; update `docs/guide.md` and `docs/verification.md`. At the install, check that the answers have only `Cache-Control: no-store` (`ExpiresActive Off` is not tested on the host).
 - [ ] B11 follow-up: **Send my notes** also sends private notes that the member marked as done; the board shows them as open. Decide after the first use.
 - [ ] Feedback form draws over another tab when the visitor changes the tab during a send (`src/ui/feedback.js`, `render`). Older than B11, found by the B11 build.
 - [ ] **Send** on a private page note leaves **General feedback** selected for a visitor: `openFeedback` ignores the `scope` that `src/ui/notes.js` passes. Older than B11.

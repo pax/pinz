@@ -17,6 +17,12 @@
 
 ## Build
 
+### 2026-12-23 — B11 S0: host and cookie test passed (Opus)
+
+- **Done:** A temporary probe ran on `https://pinz.dordeduca.ro` and is removed. Measured: PHP 8.4.29 (cgi-fcgi), `pdo_sqlite` with SQLite 3.45.1, WAL in a private folder, `SetEnv`, Basic auth and the rewrite all work. From `evenimente.dordeduca.ro`, `fetch` with credentials sent the `__Host-` cookie with GET and POST in the Playwright builds of Chromium, WebKit and Firefox. The page can read the marker cookie and cannot read the session cookie. Clear works.
+- **Hard:** DreamHost adds `Cache-Control: max-age=172800` beside our `no-store`. The hub `.htaccess` in `receiver/README.md` now has `ExpiresActive Off`. This is not tested on the host; check it at the install.
+- **Decided:** The hub stays on this host. The real Safari app is not tested, only the WebKit build.
+
 ### 2026-12-08 — B9 send feedback to a Google Form (Sonnet)
 
 **Done:** `src/gform.js` (`parseGformLink`, `gformBody`), `data-gform` in `src/config.js`, the send path and **Open email** fallback in `src/ui/feedback.js`, strings in `src/i18n.js` (en, ro). 6 unit tests and 15 e2e tests (5 for each browser, Google mocked with `page.route`). README, spec D14, changelog. Measured: unit 39 pass; e2e 94 pass, 2 skipped; `build/pinz.js` gzip 12,077 B to 13,075 B (+998 B).
