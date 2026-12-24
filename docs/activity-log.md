@@ -17,6 +17,16 @@
 
 ## Build
 
+### 2026-12-24 — B12, votes and comments of editors, built on `b12-votes` (Sonnet)
+
+- **Done:** Brief `docs/briefs/B12-votes-and-comments.md`, sections Hub, Widget, and Limits and checks. Hub: database version 4 (`sent_role`), `visibility` `app`, `GET /api/notes?app=`, export fields `sent_role` and `visibility`, owner filter **app records**. Widget: `send({ board: false })`, `notes(pageKey, { app })`, `withdraw(id)`. Measured: 289 server tests (240 before), 50 unit tests, 127 e2e passed and 2 skipped (124 before). `pinz.js` 13,739 B before and after (gzip -9); `pinz-members.js` 5,026 B to 5,083 B. Not released and not installed.
+- **Hard:** A quote in one SQL string of the owner page broke the PHP file; the server tests showed it.
+- **Decided:**
+  - No new index. On 20,000 records, `EXPLAIN QUERY PLAN` shows that the query by `app` uses `idx_notes_board (project=?)` and a sort, the same plan as the board query. It took 13 ms, and the board query took 16 ms. Cost: the query reads all records of the project.
+  - The upgrade takes the role from the roles table, also for a revoked member. The export still gives `role` `member` for that person. Cost: the two fields differ for a revoked editor.
+  - The upgrade does not move the export cursor. A server reader that has a cursor does not get the old records again. Old records have no votes, so no reader needs their `sent_role`.
+  - The rollback test runs the code of the tag `v1.2.0` (`git archive`). Cost: the server tests need git and the tag.
+
 ### 2026-12-24 — Release v1.2.0; hub upgraded (Opus)
 
 - **Done:** Reviewed and merged `hub-records` (built in the fomo-pinz session). Tests: 240 server, 50 unit, 124 e2e passed and 2 skipped. `main` and `v1.2.0` pushed (owner's yes); `@1` gives 1.2.0 and the CDN files are the same as `dist/`. `pinz.js` 13,739 B, `pinz-members.js` 5,026 B (gzip -9). Hub: backup, new `lib/`, new rewrite rule, keys in `~/pinz-private/keys.php`, database version 3; the existing member stayed. Checked on the host (PHP 8.4) with a temporary member, removed after: link, role, signed proof, send, export, status; the key of one project does not open the other. Trial token import: 8 names, 0 skipped, nothing saved. Then the real import on the owner's yes: 8 imported.

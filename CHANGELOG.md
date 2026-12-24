@@ -2,6 +2,15 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
+## 1.3.0 — unreleased
+
+No change for a site without `data-members`. Stored data stays. `pinz.js` has no new code. The hub database upgrades in place at the first request; see the upgrade steps in `receiver/README.md`.
+
+- A page can send a record that is not on the board: `Pinz.member.send({ board: false })`. It needs a type (`app`). Each member can read it with `Pinz.member.notes(pageKey, { app })`.
+- `Pinz.member.withdraw(id)`: the author removes a record.
+- The hub stores the role of the author at the time of the send. The export has the new fields `sent_role` and `visibility`.
+- The owner page shows board notes by default, with a filter for app records. The number of notes of a member counts board notes only.
+
 ## 1.2.0 — 2026-12-24
 
 No change for a site without `data-members`. Stored data stays. `pinz.js` has no new code. The hub database upgrades in place at the first request; see the upgrade steps in `receiver/README.md`.

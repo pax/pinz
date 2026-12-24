@@ -115,7 +115,7 @@ Then add `data-members="http://127.0.0.1:8788"` to the script tag of a demo page
 | Page | What |
 | --- | --- |
 | `?view=members` | Add a member, make a new link, revoke, set the role for each project. The page shows a link one time only. |
-| `?view=notes` | All shared notes: filters for status and project, resolve, delete, CSV export. It also shows `app` and `data` of a record as text. This is the default page of a hub. |
+| `?view=notes` | Shared notes: filters for status and project, resolve, delete, CSV export. It shows the board notes by default. The filter **app records** shows the records off the board. The CSV follows the filters. It also shows `app` and `data` of a record as text. This is the default page of a hub. |
 | `?view=submissions` | Anonymous messages of the receiver. |
 
 - **New link** stops the old link and ends the sessions of the member. It also lets a revoked member in again.
@@ -178,6 +178,20 @@ Check on the real host:
 4. Add `keys` to `family` in the config (next section). Without it, the hub works as before.
 
 The first request upgrades the database to version 3 in place: it adds columns, a table and two triggers. The 1.1.0 code still works with the upgraded database, so you can put the old files back. While the old code runs, a withdrawal does not remove `app` and `data` of a record.
+
+### Upgrade from 1.2.0 to 1.3.0
+
+1. Copy the database: run `~/pinz-private/backup.sh`. It replaces the copy of the same day.
+2. Keep a copy of `~/pinz-private/lib/` for a rollback.
+3. Upload `lib/core.php`, then `lib/hub.php`, then `lib/owner.php`. Keep this order.
+
+The first request upgrades the database to version 4 in place. It adds the column `sent_role`. It gives each old record the role that its author has in the project at that time. The config and `.htaccess` do not change.
+
+The 1.2.0 code still works with the upgraded database, so you can put the old files back. While the old code runs:
+- The board does not show a record with `visibility` `app`. The hub refuses a new one.
+- The owner page shows these records with the board notes, and it counts them.
+- The export has no `visibility` and no `sent_role`.
+- A record that the old code writes has an empty `sent_role`.
 
 ### Export, status and proof for a project
 

@@ -183,14 +183,14 @@ Server config: `family` with `projects` (name => exact origins), `cookie_domain`
 |---|---|
 | `GET /api/me?project=` | `{ name, role }` or `401`. `role` is `member` or `editor`, for this project. |
 | `GET /api/proof?project=` | `{ proof, expires_at }`: the signed role proof (below). `503 not_configured` without a `proof` secret. |
-| `GET /api/notes?project=&page_key=` | `{ notes }`, newest first, maximum 500. `page_key` is optional. Fields: the note record, `author`, `mine`, `status`, `reason`, `received_at`. No member id, token or IP value. |
+| `GET /api/notes?project=&page_key=&app=` | `{ notes }`, newest first, maximum 500. `page_key` and `app` are optional. Without `app`: only the records of the board. With `app` (since 1.3.0): 1 to 10 types, separated by commas, and the records on and off the board. A bad list gives `422`, field `app`. Fields: the note record, `author`, `mine`, `status`, `reason`, `received_at`. No member id, token or IP value. |
 | `POST /api/notes` | `{ project, notes }`, maximum 50 notes and 256 KB. `{ results: [{ id, result, field? }] }`. One bad note does not stop the others. |
 | `POST /api/notes/withdraw` | `{ project, id }`, only for the author. Removes the content of the row. |
 | `POST /api/logout` | Ends the session and clears both cookies. |
 
 `result` is `created`, `updated`, `unchanged`, `conflict` (the id of another member), `withdrawn`, `rate_limited`, `invalid`, `invalid_type`, `too_long` or `server_error`.
 
-Note record: `id`, `kind` (`page`, `site`, `element`, `text`), `page_key`, `document_id`, `clean_url`, `title`, `version`, `note`, `quote`, `target` (keys of section 5), `highlight` (Penciled record), `app`, `data`, `created_at`, `updated_at` (UTC). Rules: an older `updated_at` than the stored one gives `unchanged`. `clean_url` must be on an origin of the project. Limits: `note` 5,000 characters, `quote` 2,000, each `target` string 2,000, `highlight` 16 KB, `data` 8 KB; 300 new notes for each member and hour. A withdrawn note stays withdrawn.
+Note record: `id`, `kind` (`page`, `site`, `element`, `text`), `page_key`, `document_id`, `clean_url`, `title`, `version`, `note`, `quote`, `target` (keys of section 5), `highlight` (Penciled record), `app`, `data`, `visibility`, `created_at`, `updated_at` (UTC). Rules: an older `updated_at` than the stored one gives `unchanged`. `clean_url` must be on an origin of the project. Limits: `note` 5,000 characters, `quote` 2,000, each `target` string 2,000, `highlight` 16 KB, `data` 8 KB; 300 new notes for each member and hour. A withdrawn note stays withdrawn.
 
 Records of a host page (1.2.0):
 - `app` (optional): the type of the record, for example `fomo.problem`. 1 to 64 characters: letters, digits, `.`, `_`, `-`; the first is a letter or a digit.
@@ -198,14 +198,25 @@ Records of a host page (1.2.0):
 - `note` must hold readable text: the **Shared** tab shows `note` and ignores `app` and `data`.
 - An update replaces the whole record. An update without `app` or `data` removes them.
 
+Records off the board (1.3.0):
+- `visibility` is `members` (the default: the record is on the board) or `app` (the record is off the board). `app` needs a non-empty `app`. Each other value gives `invalid`, field `visibility`.
+- An update replaces `visibility` too. An update without it puts the record on the board.
+- The **Shared** tab and the pins never show a record with `visibility` `app`.
+- Off the board is not secret. Each member of the project can read these records with `app=`.
+- The hub does not limit the number of records for each member and target. A page that wants one vote sends the changed vote with the id of the old one. A reader counts the newest record of each member and target, because two devices can make two records.
+- The hub stores the role of the author at the time of the send (`sent_role`). A new record and an update by the author store it. An `unchanged` send does not change it. A client cannot set it.
+
 Host page API: `pinz-members.js` sets `window.Pinz.member` after `GET /api/me` succeeds, and sets it to `null` when the session ends. Each change fires the event `pinz:member` on `window`. Before the first event, `Pinz.member` is undefined.
 
 | Member | Meaning |
 |---|---|
 | `name`, `role` | The display name and the role. Use the role to show or hide controls only. A server must check the proof. |
-| `send({ note, app?, data?, page?, id? })` | Sends one record. Gives `{ id, result }`. `page: false` sends kind `site`, without the page link. Give the same `id` for a retry, so that the hub makes no second record. |
-| `notes(pageKey?)` | The board of the project, or of one page. |
+| `send({ note, app?, data?, page?, board?, id? })` | Sends one record. Gives `{ id, result }`. `page: false` sends kind `site`, without the page link. `board: false` (since 1.3.0) sends `visibility: 'app'`; the default is `true`. Give `board: false` again with each update. Give the same `id` for a retry, so that the hub makes no second record. |
+| `notes(pageKey?, { app }?)` | The board of the project, or of one page. With `app` (a type or an array of types, since 1.3.0): the records of these types, on and off the board. |
+| `withdraw(id)` | Since 1.3.0. The author removes a record. |
 | `proof()` | `{ proof, expires_at }`. |
+
+A page that uses `board: false` must first check that `Pinz.member.withdraw` exists. Pinz 1.2.0 ignores `board` and puts the record on the board.
 
 A failed call rejects with `{ code, field? }`: `network`, `unauthorized`, or a `result` or `error` word of the hub.
 
@@ -220,7 +231,7 @@ Calls of a server script: the header `X-Pinz-Key` holds the `export` secret of t
 | `GET /api/export?project=&since=` | `{ project, records, next, more }`, maximum 500 records, in the order of the last change. `since` is the `next` of the last answer (a number, not a date); without it, the export starts at the first record. Repeat while `more` is true. |
 | `POST /api/notes/status` | `{ project, id, status, reason? }`, `status` is `open`, `accepted` or `rejected`. `{ result }` is `updated` or `unchanged`. `404` for an unknown record, `410` for a withdrawn one, `422` for a bad field. |
 
-An export record has the note record, `author`, `status`, `reason`, `received_at`, `member_id` (stable), `role` and `withdrawn_at`. `role` is the role at the time of the export, not at the time of the send; a revoked member counts as `member`. A withdrawn or deleted record comes again without content and with `withdrawn_at`. A new record, an edit, a withdrawal and a change of the status give the record a new place at the end. A change of a role does not.
+An export record has the note record, `author`, `status`, `reason`, `received_at`, `member_id` (stable), `role`, `sent_role`, `visibility` and `withdrawn_at`. `role` is the role at the time of the export; a revoked member counts as `member`. `sent_role` is the role at the time of the send. The upgrade to database version 4 gave each old record the role that its author had then. `sent_role` is empty for a record that the 1.2.0 code wrote after a rollback. A withdrawn record keeps `visibility` and `sent_role`. The export has all records, on and off the board. A withdrawn or deleted record comes again without content and with `withdrawn_at`. A new record, an edit, a withdrawal and a change of the status give the record a new place at the end. A change of a role does not.
 
 Widget rules:
 - A note counts as unsent when no `sent` entry of this hub has its current `updatedAt`. A send does not change `updatedAt`. A withdrawn note never counts.
@@ -232,7 +243,7 @@ Widget rules:
 
 ## 8. Inbox (parked, D1; members hub, D15)
 
-On a members hub the same URL also has **Notes** (project filter, status, delete, CSV) and **Members** (add, new link, revoke, role for each project).
+On a members hub the same URL also has **Notes** (project filter, status, a filter for board notes or app records, delete, CSV) and **Members** (add, new link, revoke, role for each project).
 
 `/pinz/inbox/` (HTML, server-rendered, every field escaped as plain text). Filters: status (open/resolved/all), page (exact `page_url` or text contains). Toggle status with `POST` + CSRF token. `GET /pinz/inbox/export.csv` with the current filters. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR get a leading `'`. Every inbox route requires auth (D10).
 

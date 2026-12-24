@@ -169,6 +169,16 @@ ready();
 await Pinz.member.send({ id, note: 'Wrong date: 12 May', app: 'mysite.problem', data: { event_id: 42 } });
 ```
 
+A record can also stay off the board (since 1.3.0), for example a vote of an editor on a suggestion. The **Shared** tab does not show it. Each member of the project can still read it.
+
+```js
+if (Pinz.member.withdraw) { // 1.2.0 has no `withdraw`, and it ignores `board`
+  await Pinz.member.send({ id, note: 'Vote: accept', app: 'mysite.vote', data: { target: 42 }, board: false });
+  const votes = await Pinz.member.notes(undefined, { app: 'mysite.vote' });
+  await Pinz.member.withdraw(id); // only the author
+}
+```
+
 `note` is the text that members see. `data` is a JSON object of up to 8 KB for your own code. All members can read it. The full contract is in `docs/spec.md`, section 7a. It also has roles, a signed role proof for your server, and an export.
 
 Cookies and browsers:
