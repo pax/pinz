@@ -17,6 +17,12 @@
 
 ## Build
 
+### 2026-12-24 — v1.3.0 released, hub upgraded (session pinz-2212)
+
+- **Done:** On the owner's yes: pushed `main` and `v1.3.0` (commit `3817b23`), refreshed `@1`; all CDN files of `@v1.3.0` and `@1` are the same as `dist/`. Hub: uploaded `lib/core.php`, `lib/hub.php`, `lib/owner.php` from the tag; the hashes match. The database is at version 4, integrity `ok`, 9 members and 2 roles as before. A temporary member checked on the live hub: member id, send off the board, read by `app`, export with `sent_role`, withdraw, sign-out. It is removed. Tests before the release: 289 server, 50 unit, 130 e2e passed and 2 skipped. Size, gzip -9: `pinz.js` 13,740 B, `pinz-members.js` 5,147 B.
+- **Hard:** Nothing failed. The first automatic daily backup ran (2026-12-24 03:17, host time).
+- **Decided:** For a rollback, `~/pinz-private/` keeps `lib-1.2.0/` and `before-1.3.0.sqlite`. Not checked live: the owner page in a browser (it needs the owner's password).
+
 ### 2026-12-24 — Sign-out and member id for host pages (Opus)
 
 - **Done:** `Pinz.member.logout()`, `Pinz.member.id`, and `event.detail.reason` in `pinz:member` (`logout` or `expired`). `GET /api/me` gives the `id`. For the fomo portal (its UX03 and UX06), in 1.3.0. Tests: 289 server, 50 unit, 130 e2e passed and 2 skipped.
