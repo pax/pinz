@@ -376,3 +376,40 @@ test('host page API: Pinz.member sends a record with app and data, reads the boa
   await expect.poll(() => page.evaluate(() => [window.__ev, window.Pinz.member])).toEqual([1, null]);
   await context.close();
 });
+
+test('host page API: a record off the board (board: false), read by app, change, withdraw', async ({ browser }) => {
+  const { context, page } = await member(browser, 'Hana');
+  await page.waitForFunction(() => window.Pinz.member?.withdraw);
+  const vote = { note: 'Vote: same event', app: 'fomo.vote', board: false, page: false };
+  const sent = await page.evaluate((v) => Pinz.member.send({ ...v, data: { target: 'pair:1-2', vote: 'same' } }), vote);
+  expect(sent.result).toBe('created');
+  await page.evaluate(() => Pinz.member.send({ note: 'on the board' })); // the default is board: true
+  const read = (app) => page.evaluate(async (a) => (await Pinz.member.notes(undefined, { app: a }))
+    .map((n) => [n.id, n.visibility, n.mine, n.data?.vote]), app);
+  expect(await read('fomo.vote')).toEqual([[sent.id, 'app', true, 'same']]);
+  expect(await read(['fomo.comment', 'fomo.vote'])).toEqual([[sent.id, 'app', true, 'same']]);
+  // All tests of one worker share the hub, so the board has older notes too.
+  const onBoard = await page.evaluate(async () => (await Pinz.member.notes()).map((n) => n.note));
+  expect(onBoard).toContain('on the board');
+  expect(onBoard).not.toContain('Vote: same event');
+  expect(await page.evaluate(() => Pinz.member.notes(null, { app: [] }).catch((e) => e))).toEqual({ code: 'invalid' });
+  expect(await page.evaluate(() => Pinz.member.send({ note: 'x', board: false }).catch((e) => e))).toEqual({ code: 'invalid', field: 'visibility' });
+
+  // A changed vote: the same id.
+  const changed = await page.evaluate(([v, id]) => Pinz.member.send({ ...v, id, data: { target: 'pair:1-2', vote: 'different' } }), [vote, sent.id]);
+  expect(changed).toEqual({ id: sent.id, result: 'updated' });
+  expect(await read('fomo.vote')).toEqual([[sent.id, 'app', true, 'different']]);
+
+  // The Shared tab does not show the record, on this page or on all pages.
+  await openShared(page);
+  for (const scope of ['This page', 'All pages']) {
+    await page.getByRole('button', { name: scope }).click();
+    await expect(board(page).filter({ hasText: 'on the board' })).toHaveCount(1);
+    await expect(board(page).filter({ hasText: 'Vote: same event' })).toHaveCount(0);
+  }
+
+  await page.evaluate((id) => Pinz.member.withdraw(id), sent.id);
+  expect(await read('fomo.vote')).toEqual([]);
+  expect(await page.evaluate(() => Pinz.member.withdraw('note-none-0001').catch((e) => e))).toEqual({ code: 'not_found' });
+  await context.close();
+});
