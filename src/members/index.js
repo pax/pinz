@@ -60,8 +60,10 @@ export default async function init(Pinz, hooks) {
     if (!r.ok || !data) throw { code: data?.error || 'refused' };
     return data;
   }
-  const list = async (key) => {
-    const d = await call(`/api/notes?project=${encodeURIComponent(project)}${key == null ? '' : '&page_key=' + encodeURIComponent(key)}`);
+  const param = (name, v) => (v == null ? '' : `&${name}=${encodeURIComponent(v)}`);
+  // Without `app`: the board. With `app` (a name or an array): the records of these types, on the board or not.
+  const list = async (key, { app } = {}) => {
+    const d = await call(`/api/notes?project=${encodeURIComponent(project)}${param('page_key', key)}${param('app', app)}`);
     return Array.isArray(d.notes) ? d.notes.filter((n) => n && typeof n.id === 'string') : [];
   };
 
@@ -83,15 +85,16 @@ export default async function init(Pinz, hooks) {
   const hostApi = (role) => ({
     name: me, role, notes: list,
     proof: () => call('/api/proof?project=' + encodeURIComponent(project)),
-    // `page: false` sends a record about the whole site, without the page link.
-    async send({ note, app = '', data = null, page = true, id = uuid() }) {
+    // `page: false` sends a record about the whole site, without the page link. `board: false` keeps it off the board.
+    async send({ note, app = '', data = null, page = true, board = true, id = uuid() }) {
       const c = Pinz.context();
       const p = { message: note, version: Pinz.config.version, ...(page && { page_url: c.cleanUrl, page_title: c.title }) };
       const rec = feedbackRecord(p, { id, pageKey: c.pageKey, documentId: c.documentId, origin: location.origin, now: new Date().toISOString() });
-      const r = (await call('/api/notes', { project, notes: [{ ...rec, app, data }] })).results?.[0];
+      const r = (await call('/api/notes', { project, notes: [{ ...rec, app, data, ...(!board && { visibility: 'app' }) }] })).results?.[0];
       if (!OK.includes(r?.result)) throw { code: r?.result || 'refused', field: r?.field };
       return { id, result: r.result };
     },
+    withdraw: (id) => call('/api/notes/withdraw', { project, id }),
   });
 
   // Changes a local note after a hub answer. It reads the note again, so an edit made during the request stays.
