@@ -47,7 +47,9 @@ function pinz_owner_notes(string $user, string $method, string $path): never
     if (!in_array($status, $statuses, true)) $status = 'open';
     $project = $src['project'] ?? '';
     if (!in_array($project, $projects, true)) $project = '';
-    $filters = ['view' => 'notes', 'status' => $status, 'project' => $project];
+    $visibility = $src['visibility'] ?? '';
+    if (!in_array($visibility, PINZ_VISIBILITY, true)) $visibility = 'members';
+    $filters = ['view' => 'notes', 'status' => $status, 'project' => $project, 'visibility' => $visibility];
     $db = pinz_db();
 
     if ($method === 'POST') {
@@ -65,8 +67,8 @@ function pinz_owner_notes(string $user, string $method, string $path): never
         exit;
     }
 
-    $sql = 'SELECT n.*, m.name AS author FROM notes n JOIN members m ON m.id = n.member_id WHERE n.withdrawn_at IS NULL';
-    $args = [];
+    $sql = 'SELECT n.*, m.name AS author FROM notes n JOIN members m ON m.id = n.member_id WHERE n.withdrawn_at IS NULL AND n.visibility = ?';
+    $args = [$visibility];
     if ($status !== 'all') { $sql .= ' AND n.status = ?'; $args[] = $status; }
     if ($project !== '') { $sql .= ' AND n.project = ?'; $args[] = $project; }
     $csv = str_ends_with($path, '/export.csv');
@@ -97,13 +99,14 @@ function pinz_owner_notes(string $user, string $method, string $path): never
 <option value="<?= $s ?>"<?= $status === $s ? ' selected' : '' ?>><?= $s ?></option><?php endforeach ?></select>
 <select name="project" aria-label="Project"><option value="">all projects</option><?php foreach ($projects as $p): ?>
 <option value="<?= pinz_h($p) ?>"<?= $project === $p ? ' selected' : '' ?>><?= pinz_h($p) ?></option><?php endforeach ?></select>
+<select name="visibility" aria-label="Records"><option value="members">board notes</option><option value="app"<?= $visibility === 'app' ? ' selected' : '' ?>>app records</option></select>
 <button>Filter</button>
 <a href="<?= pinz_h($cfg['inbox_url']) ?>export.csv?<?= pinz_h(http_build_query($filters)) ?>">Export CSV</a>
 </form>
 <p class="meta"><?= count($rows) ?> shown, newest first (maximum 500).</p>
 <?php foreach ($rows as $r):
     $t = json_decode($r['target'], true);
-    $post = ['csrf' => $csrf, 'view' => 'notes', 'id' => $r['id'], 'status_filter' => $status, 'project' => $project]; ?>
+    $post = ['csrf' => $csrf, 'view' => 'notes', 'id' => $r['id'], 'status_filter' => $status, 'project' => $project, 'visibility' => $visibility]; ?>
 <article class="item <?= pinz_h($r['status']) ?>">
 <div class="meta"><strong><?= pinz_h($r['author']) ?></strong> · <?= pinz_h($r['received_at']) ?> · <?= pinz_h($r['kind']) ?> · <?= pinz_h($r['project']) ?> · <strong><?= pinz_h($r['status']) ?></strong><?= $r['reason'] !== '' ? ': ' . pinz_h($r['reason']) : '' ?></div>
 <div class="meta">Page: <a href="<?= pinz_h($r['clean_url']) ?>" rel="noopener noreferrer"><?= pinz_h($r['title'] !== '' ? $r['title'] : $r['clean_url']) ?></a>
@@ -182,7 +185,7 @@ function pinz_owner_members(string $user, string $method): never
 
     $csrf = pinz_csrf_token($user);
     $members = $db->query('SELECT id, name, created_at, revoked_at,
-        (SELECT COUNT(*) FROM notes n WHERE n.member_id = members.id AND n.withdrawn_at IS NULL) AS notes
+        (SELECT COUNT(*) FROM notes n WHERE n.member_id = members.id AND n.withdrawn_at IS NULL AND n.visibility = \'members\') AS notes
         FROM members ORDER BY id')->fetchAll();
     pinz_head('Pinz members');
     pinz_owner_nav();

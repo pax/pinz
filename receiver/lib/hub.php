@@ -14,6 +14,9 @@ const PINZ_DATA_MAX = 8192;      // bytes of the `data` object as JSON
 const PINZ_EXPORT_PAGE = 500;
 const PINZ_KEY_MIN = 32;         // a shorter secret in the config counts as missing
 const PINZ_ROLES = ['member', 'editor'];
+const PINZ_VISIBILITY = ['members', 'app']; // 'app': off the board, only for a page that asks for the `app`
+const PINZ_APP_NAME = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D';
+const PINZ_APP_FILTER = 10;      // names in one `app` query
 
 function pinz_handle_hub(): never
 {
@@ -238,7 +241,7 @@ function pinz_hub_export(PDO $db, string $project): never
     $more = count($rows) > PINZ_EXPORT_PAGE;
     $rows = array_slice($rows, 0, PINZ_EXPORT_PAGE);
     $records = array_map(fn($r) => pinz_note_out($r) + ['member_id' => (int) $r['member_id'], 'role' => $r['role'],
-        'withdrawn_at' => $r['withdrawn_at']], $rows);
+        'sent_role' => $r['sent_role'], 'withdrawn_at' => $r['withdrawn_at']], $rows);
     pinz_json(200, ['project' => $project, 'records' => $records,
         'next' => $rows ? (int) end($rows)['rev'] : (int) $since, 'more' => $more]);
 }
@@ -292,10 +295,11 @@ function pinz_hub_check(stdClass $n, array $origins): array
 {
     $id = $n->id ?? null;
     if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{8,64}$/D', $id)) return ['invalid', 'id'];
-    if (($n->visibility ?? 'members') !== 'members') return ['invalid', 'visibility'];
+    $visibility = $n->visibility ?? 'members';
+    if (!in_array($visibility, PINZ_VISIBILITY, true)) return ['invalid', 'visibility'];
     $kind = $n->kind ?? null;
     if (!in_array($kind, ['page', 'site', 'element', 'text'], true)) return ['invalid', 'kind'];
-    $row = ['kind' => $kind];
+    $row = ['kind' => $kind, 'visibility' => $visibility];
     foreach (PINZ_NOTE_MAX as $key => $max) {
         $v = $n->$key ?? '';
         if (!is_string($v)) return ['invalid_type', $key];
@@ -306,7 +310,8 @@ function pinz_hub_check(stdClass $n, array $origins): array
 
     $app = $n->app ?? '';
     if (!is_string($app)) return ['invalid_type', 'app'];
-    if ($app !== '' && !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $app)) return ['invalid', 'app'];
+    if ($app !== '' && !preg_match(PINZ_APP_NAME, $app)) return ['invalid', 'app'];
+    if ($visibility === 'app' && $app === '') return ['invalid', 'visibility']; // no reader could ask for it
     $row['app'] = $app;
     $data = $n->data ?? null;
     if ($data !== null && !$data instanceof stdClass) return ['invalid_type', 'data'];
@@ -359,6 +364,7 @@ function pinz_hub_save(PDO $db, array $f, int $member, string $project, mixed $n
                 if ($row['updated_at'] < $old['updated_at'] || $row === array_intersect_key(array_replace($row, $old), $row)) {
                     $result = 'unchanged';
                 } else {
+                    $row['sent_role'] = pinz_role($db, $member, $project); // after the comparison: a role change alone is no update
                     $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($row)));
                     $db->prepare("UPDATE notes SET $set WHERE id = ?")->execute([...array_values($row), $id]);
                     $result = 'updated';
@@ -372,7 +378,8 @@ function pinz_hub_save(PDO $db, array $f, int $member, string $project, mixed $n
             if ($recent >= $f['notes_per_hour']) {
                 $result = 'rate_limited';
             } else {
-                $row += ['id' => $id, 'member_id' => $member, 'project' => $project, 'received_at' => pinz_now()];
+                $row += ['id' => $id, 'member_id' => $member, 'project' => $project, 'received_at' => pinz_now(),
+                    'sent_role' => pinz_role($db, $member, $project)];
                 $db->prepare('INSERT INTO notes (' . implode(', ', array_keys($row)) . ') VALUES ('
                     . implode(',', array_fill(0, count($row), '?')) . ')')->execute(array_values($row));
                 $result = 'created';
@@ -411,7 +418,7 @@ function pinz_hub_withdraw(PDO $db, int $member, string $project, mixed $id): ne
 function pinz_note_out(array $r): array
 {
     $note = [];
-    foreach (['id', 'kind', 'page_key', 'document_id', 'clean_url', 'title', 'version', 'note', 'quote', 'app'] as $k) $note[$k] = $r[$k];
+    foreach (['id', 'kind', 'page_key', 'document_id', 'clean_url', 'title', 'version', 'note', 'quote', 'app', 'visibility'] as $k) $note[$k] = $r[$k];
     foreach (['target', 'highlight', 'data'] as $k) $note[$k] = json_decode($r[$k]);
     foreach (['created_at', 'updated_at', 'author', 'status', 'reason', 'received_at'] as $k) $note[$k] = $r[$k];
     return $note;
@@ -420,8 +427,19 @@ function pinz_note_out(array $r): array
 function pinz_hub_board(PDO $db, int $member, string $project): never
 {
     $sql = "SELECT n.*, m.name AS author FROM notes n JOIN members m ON m.id = n.member_id
-        WHERE n.project = ? AND n.withdrawn_at IS NULL AND n.visibility = 'members'";
+        WHERE n.project = ? AND n.withdrawn_at IS NULL";
     $args = [$project];
+    // Without `app`: the board. With `app`: the records of these types, on the board or not.
+    if (isset($_GET['app'])) {
+        $apps = is_string($_GET['app']) ? explode(',', $_GET['app']) : [];
+        if (!$apps || count($apps) > PINZ_APP_FILTER || preg_grep(PINZ_APP_NAME, $apps) !== $apps) {
+            pinz_json(422, ['error' => 'invalid', 'field' => 'app']);
+        }
+        $sql .= ' AND n.app IN (' . implode(',', array_fill(0, count($apps), '?')) . ')';
+        $args = array_merge($args, $apps);
+    } else {
+        $sql .= " AND n.visibility = 'members'";
+    }
     if (isset($_GET['page_key'])) {
         if (!is_string($_GET['page_key'])) pinz_json(422, ['error' => 'invalid', 'field' => 'page_key']);
         $sql .= ' AND n.page_key = ?';

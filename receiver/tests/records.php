@@ -24,7 +24,7 @@ $oldDb = null;
 $v110 = start_server('v110', ['family' => $family + ['keys' => $keys]]);
 $oldMember = login($v110, 'old-token');
 $oldBoard = board($v110, $oldMember);
-check('1.1.0 database upgrades to version 3', (int) sql($v110, 'PRAGMA user_version') === 3
+check('1.1.0 database upgrades to version 4', (int) sql($v110, 'PRAGMA user_version') === 4
     && sql($v110, 'PRAGMA integrity_check') === 'ok');
 check('1.1.0 link, notes and status stay; new fields have defaults', count($oldBoard) === 2
     && $oldBoard['note-old-000a']['note'] === 'Old note a' && $oldBoard['note-old-000b']['status'] === 'resolved'
@@ -122,8 +122,8 @@ $byId = array_column($d['records'], null, 'id');
 $fields = array_keys($byId['note-data-0001']);
 sort($fields);
 check('export returns exactly the documented fields', $st === 200 && $fields === ['app', 'author', 'clean_url', 'created_at', 'data', 'document_id',
-    'highlight', 'id', 'kind', 'member_id', 'note', 'page_key', 'quote', 'reason', 'received_at', 'role', 'status', 'target', 'title',
-    'updated_at', 'version', 'withdrawn_at'], implode(',', $fields));
+    'highlight', 'id', 'kind', 'member_id', 'note', 'page_key', 'quote', 'reason', 'received_at', 'role', 'sent_role', 'status', 'target', 'title',
+    'updated_at', 'version', 'visibility', 'withdrawn_at'], implode(',', $fields));
 check('export has the member id, name, role, app and data; no CORS headers', $byId['note-data-0001']['member_id'] === $idT
     && $byId['note-data-0001']['author'] === 'Tea' && $byId['note-data-0001']['role'] === 'member'
     && $byId['note-data-0001']['data'] === ['event_id' => 43] && !isset($h['access-control-allow-origin']) && $d['more'] === false);

@@ -67,11 +67,11 @@ function pinz_db(): PDO
     return $db;
 }
 
-// Upgrades the database to version 3. The write lock lets only one request upgrade at a time.
+// Upgrades the database to version 4. The write lock lets only one request upgrade at a time.
 function pinz_migrate(PDO $db): void
 {
     $version = fn(): int => (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version() >= 3) return;
+    if ($version() >= 4) return;
     $db->exec('BEGIN IMMEDIATE');
     if ($version() < 1) {
         $db->exec('CREATE TABLE IF NOT EXISTS submissions (
@@ -161,6 +161,14 @@ function pinz_migrate(PDO $db): void
             PRIMARY KEY (member_id, project)
         )');
         $db->exec('PRAGMA user_version=3');
+    }
+    if ($version() < 4) {
+        // The role of the author at the time of the send. An old record gets the role that the member has now.
+        // The default is for an insert of the 1.2.0 code after a rollback: it gives no role.
+        $db->exec("ALTER TABLE notes ADD COLUMN sent_role TEXT NOT NULL DEFAULT ''");
+        $db->exec("UPDATE notes SET sent_role = COALESCE((SELECT r.role FROM roles r
+            WHERE r.member_id = notes.member_id AND r.project = notes.project AND r.role = 'editor'), 'member')");
+        $db->exec('PRAGMA user_version=4');
     }
     $db->exec('COMMIT');
 }

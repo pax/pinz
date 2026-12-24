@@ -10,7 +10,8 @@ $procs = [];
 $fails = 0;
 $count = 0;
 
-function start_server(string $name, array $override = []): array
+// $code: the receiver folder that the server runs (default: this checkout).
+function start_server(string $name, array $override = [], ?string $code = null): array
 {
     global $root, $tmp, $procs;
     $sock = stream_socket_server('tcp://127.0.0.1:0'); // the system picks a free port
@@ -24,7 +25,7 @@ function start_server(string $name, array $override = []): array
     ], $override);
     file_put_contents("$tmp/$name.php", '<?php return ' . var_export($cfg, true) . ';');
     mkdir("$tmp/docroot-$name");
-    $cmd = [PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$tmp/docroot-$name", "$root/router.php"]; // no shell: terminate reaches php
+    $cmd = [PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$tmp/docroot-$name", ($code ?? $root) . '/router.php']; // no shell: terminate reaches php
     $p = proc_open($cmd, [['pipe', 'r'], ['file', "$tmp/$name.log", 'w'], ['file', "$tmp/$name.log", 'w']], $pipes,
         null, array_merge(getenv(), ['PINZ_CONFIG' => "$tmp/$name.php"]));
     $procs[] = $p;
