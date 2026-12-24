@@ -2,7 +2,7 @@
 
 Each version has one section. The Pinz version is `window.Pinz.version`. It is not the `data-version` of a site.
 
-## 1.3.0 — unreleased
+## 1.3.0 — 2026-12-24
 
 No change for a site without `data-members`. Stored data stays. `pinz.js` has no new code. The hub database upgrades in place at the first request; see the upgrade steps in `receiver/README.md`.
 
