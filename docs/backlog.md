@@ -40,7 +40,8 @@
 - [x] Hub records for host sites, 1.2.0 (brief: `fomo-gobbler/docs/briefs/2026-12-23-one-feedback-system.md`, part A): `app` and `data`, `Pinz.member`, roles, signed proof, export, status, token import. Branch `hub-records`, 2026-12-23. Not merged, not released, not installed.
 - [x] `hub-records` merged, 1.2.0 released, hub upgraded with keys for `evenimente` and `agenda`, 2026-12-24.
 - [x] fomo tokens imported to the hub: 8 members, 1 of them editor on both projects (names approved by the owner), 2026-12-24. The deploy of the portal is in the fomo-pinz session.
-- [~] (pinz-2212, 2026-12-24, branch `b12-votes`) B12, votes and comments of editors: records off the board, a filter by `app`, the role at the time of the send (`docs/briefs/B12-votes-and-comments.md`). Release 1.3.0 and the hub upgrade need the owner's yes. The page itself is work in the fomo-gobbler repo. Built on the branch, 2026-12-24; next: the review by Opus.
+- [x] B12, votes and comments of editors, hub and widget (`docs/briefs/B12-votes-and-comments.md`): reviewed and merged, 2026-12-24.
+- [ ] Waits for owner: release Pinz 1.3.0 and upgrade the hub (steps in `receiver/README.md`). Then the page for editors, in the fomo-gobbler repo (contract in B12).
 - [ ] Role `owner` for fomo B8 (the owner decides on the portal page). B12 stores the role at the time of the send, which B8 needs.
 - [ ] After some weeks without faults: delete `lib-1.1.0`, `config-1.1.0.php` and `before-1.2.0.sqlite` in `~/pinz-private` on the host.
 - [ ] Hub: an edit by the author keeps the status `accepted` or `rejected` (as `resolved` in 1.1.0). Decide after the first use if an edit must open the note again.
