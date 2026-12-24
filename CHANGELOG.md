@@ -8,6 +8,7 @@ No change for a site without `data-members`. Stored data stays. `pinz.js` has no
 
 - A page can send a record that is not on the board: `Pinz.member.send({ board: false })`. It needs a type (`app`). Each member can read it with `Pinz.member.notes(pageKey, { app })`.
 - `Pinz.member.withdraw(id)`: the author removes a record.
+- `Pinz.member.logout()` signs the member out. `Pinz.member.id` is a stable member id. The event `pinz:member` tells a sign-out from an ended session (`event.detail.reason`).
 - The hub stores the role of the author at the time of the send. The export has the new fields `sent_role` and `visibility`.
 - The owner page shows board notes by default, with a filter for app records. The number of notes of a member counts board notes only.
 

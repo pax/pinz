@@ -42,6 +42,7 @@
 - [x] fomo tokens imported to the hub: 8 members, 1 of them editor on both projects (names approved by the owner), 2026-12-24. The deploy of the portal is in the fomo-pinz session.
 - [x] B12, votes and comments of editors, hub and widget (`docs/briefs/B12-votes-and-comments.md`): reviewed and merged, 2026-12-24.
 - [ ] Waits for owner: release Pinz 1.3.0 and upgrade the hub (steps in `receiver/README.md`). Then the page for editors, in the fomo-gobbler repo (contract in B12).
+- [ ] Needs of the fomo portal after 1.3.0 (its UX07, 2026-12-24; nothing blocks fomo). In this order: (1) `GET /api/notes`: a cursor and `more`, filters `mine` and `id`; (2) an update by the author that changes only `note` and `data`, so that the record keeps its page; (3) a project `state` with a public label beside `status`, shown on the **Shared** tab; (4) a link to one record on the **Shared** tab (low). `reason` is public: say so in the spec.
 - [ ] Role `owner` for fomo B8 (the owner decides on the portal page). B12 stores the role at the time of the send, which B8 needs.
 - [ ] After some weeks without faults: delete `lib-1.1.0`, `config-1.1.0.php` and `before-1.2.0.sqlite` in `~/pinz-private` on the host.
 - [ ] Hub: an edit by the author keeps the status `accepted` or `rejected` (as `resolved` in 1.1.0). Decide after the first use if an edit must open the note again.

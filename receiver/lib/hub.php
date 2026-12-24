@@ -171,7 +171,7 @@ function pinz_hub_api(array $f, string $path): never
     $project = $method === 'POST' ? ($in->project ?? null) : ($_GET['project'] ?? null);
     if (!in_array($project, $owned, true)) pinz_json(403, ['error' => 'wrong_project']);
 
-    if ($path === '/api/me') pinz_json(200, ['name' => $me['name'], 'role' => pinz_role($db, (int) $me['id'], $project)]);
+    if ($path === '/api/me') pinz_json(200, ['id' => (int) $me['id'], 'name' => $me['name'], 'role' => pinz_role($db, (int) $me['id'], $project)]);
     if ($path === '/api/proof') {
         $secret = pinz_hub_key($f, $project, 'proof');
         if ($secret === '') pinz_json(503, ['error' => 'not_configured']);

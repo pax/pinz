@@ -206,7 +206,8 @@ check('preflight from a listed origin works without a session', $st === 204 && (
 [$st, $h] = req('OPTIONS', $hub['origin'] . '/api/notes', ['Origin: https://evil.example']);
 check('preflight from an unlisted origin is refused without CORS headers', $st === 403 && !isset($h['access-control-allow-origin']), (string) $st);
 [$st, $d, $h] = api($hub, 'GET', '/api/me?project=alpha', $a);
-check('/api/me returns only the name and the role, with CORS headers', $st === 200 && $d === ['name' => 'Ana <b>', 'role' => 'member']
+check('/api/me returns only the id, the name and the role, with CORS headers', $st === 200
+    && $d === ['id' => (int) sql($hub, "SELECT id FROM members WHERE name = 'Ana <b>'"), 'name' => 'Ana <b>', 'role' => 'member']
     && ($h['access-control-allow-origin'] ?? '') === SITE_A && ($h['access-control-allow-credentials'] ?? '') === 'true'
     && ($h['vary'] ?? '') === 'Origin', "$st " . json_encode($d));
 foreach (['missing' => null, '"null"' => 'null', 'unlisted' => 'https://evil.example', 'prefix trick' => SITE_B . '.evil.com',

@@ -413,3 +413,34 @@ test('host page API: a record off the board (board: false), read by app, change,
   expect(await page.evaluate(() => Pinz.member.withdraw('note-none-0001').catch((e) => e))).toEqual({ code: 'not_found' });
   await context.close();
 });
+
+test('host page API: member id, logout() and the reason in pinz:member', async ({ browser }) => {
+  const { context, page } = await member(browser, 'Ivo');
+  await page.waitForFunction(() => window.Pinz.member?.logout);
+  expect(await page.evaluate(() => Number.isInteger(Pinz.member.id))).toBe(true);
+  const watch = () => page.evaluate(() => {
+    window.__why = [];
+    addEventListener('pinz:member', (e) => window.__why.push([e.detail.reason, Pinz.member]));
+  });
+
+  // The hub ends the session: the next call reports it.
+  await watch();
+  await page.route('**/api/notes?*', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}',
+    headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' } }));
+  expect(await page.evaluate(() => Pinz.member.notes().catch((e) => e))).toEqual({ code: 'unauthorized' });
+  expect(await page.evaluate(() => window.__why)).toEqual([['expired', null]]);
+  await page.unroute('**/api/notes?*');
+
+  // A failed sign-out keeps the member. A good one ends the session, also after a reload.
+  await page.reload();
+  await page.waitForFunction(() => window.Pinz?.member?.logout);
+  await watch();
+  await page.route('**/api/logout', (r) => r.abort());
+  expect(await page.evaluate(() => Pinz.member.logout().catch((e) => e))).toEqual({ code: 'network' });
+  expect(await page.evaluate(() => [Pinz.member.name, window.__why])).toEqual(['Ivo', []]);
+  await page.unroute('**/api/logout');
+  await page.evaluate(() => Pinz.member.logout());
+  expect(await page.evaluate(() => window.__why)).toEqual([['logout', null]]);
+  expect((await context.cookies()).filter((c) => /pinz/.test(c.name))).toEqual([]);
+  await context.close();
+});

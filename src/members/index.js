@@ -55,7 +55,7 @@ export default async function init(Pinz, hooks) {
         headers: { 'X-Pinz': '1', ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body),
       });
     } catch { throw { code: 'network' }; }
-    if (r.status === 401) { leave(); throw { code: 'unauthorized' }; }
+    if (r.status === 401) { leave('expired'); throw { code: 'unauthorized' }; }
     const data = await r.json().catch(() => null);
     if (!r.ok || !data) throw { code: data?.error || 'refused' };
     return data;
@@ -67,10 +67,11 @@ export default async function init(Pinz, hooks) {
     return Array.isArray(d.notes) ? d.notes.filter((n) => n && typeof n.id === 'string') : [];
   };
 
-  function leave() {
+  // `reason`: 'logout' (the member signed out) or 'expired' (the hub ended the session).
+  function leave(reason) {
     if (!me) return;
     me = '';
-    publish(null);
+    publish(null, reason);
     pins = [];
     hooks.member(null);
     hooks.pins(() => []);
@@ -78,12 +79,12 @@ export default async function init(Pinz, hooks) {
   }
 
   // --- Host page API (spec 7a): window.Pinz.member, null without a session. The event `pinz:member` reports each change. ---
-  function publish(api) {
+  function publish(api, reason = '') {
     Pinz.member = api;
-    window.dispatchEvent(new Event('pinz:member'));
+    window.dispatchEvent(new CustomEvent('pinz:member', { detail: { reason } }));
   }
-  const hostApi = (role) => ({
-    name: me, role, notes: list,
+  const hostApi = (id, role) => ({
+    id, name: me, role, notes: list,
     proof: () => call('/api/proof?project=' + encodeURIComponent(project)),
     // `page: false` sends a record about the whole site, without the page link. `board: false` keeps it off the board.
     async send({ note, app = '', data = null, page = true, board = true, id = uuid() }) {
@@ -95,6 +96,7 @@ export default async function init(Pinz, hooks) {
       return { id, result: r.result };
     },
     withdraw: (id) => call('/api/notes/withdraw', { project, id }),
+    logout,
   });
 
   // Changes a local note after a hub answer. It reads the note again, so an edit made during the request stays.
@@ -186,8 +188,13 @@ export default async function init(Pinz, hooks) {
     draw();
   }
 
+  async function logout() {
+    await call('/api/logout', {});
+    leave('logout');
+  }
+
   async function forget() {
-    try { await call('/api/logout', {}); leave(); }
+    try { await logout(); }
     catch { view.msg = t('errForget'); draw(); }
   }
 
@@ -256,11 +263,12 @@ export default async function init(Pinz, hooks) {
     hooks.pins(() => (pinKey === pageKey() ? pins : []));
   }
 
-  let role = 'member';
+  let id = null, role = 'member';
   try {
     const d = await call(`/api/me?project=${encodeURIComponent(project)}`);
     me = text(d.name);
     role = text(d.role) || role;
+    id = d.id ?? null;
   } catch { return; } // no session, or the hub is down: the page works as for a visitor
   if (!me) return;
   Pinz.shell.root.append(h('style', {}, '[aria-pressed=true]{color:var(--fg);font-weight:600}.q{margin:6px 0;padding:2px 8px;border-left:3px solid var(--bd);color:var(--mut);white-space:pre-wrap;word-break:break-word}.meta a{color:var(--ac)}'));
@@ -270,7 +278,7 @@ export default async function init(Pinz, hooks) {
   hooks.member(member());
   addEventListener('pinz:navigate', () => { view.msg = ''; loadPins(); });
   loadPins();
-  publish(hostApi(role));
+  publish(hostApi(id, role));
   // Show the new tab now, but do not redraw a form while the visitor types in it.
   const focus = Pinz.shell.root.getRootNode().activeElement;
   if (!focus || !/^(INPUT|TEXTAREA)$/.test(focus.tagName)) hooks.redraw();

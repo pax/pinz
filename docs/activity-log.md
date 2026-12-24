@@ -17,6 +17,12 @@
 
 ## Build
 
+### 2026-12-24 — Sign-out and member id for host pages (Opus)
+
+- **Done:** `Pinz.member.logout()`, `Pinz.member.id`, and `event.detail.reason` in `pinz:member` (`logout` or `expired`). `GET /api/me` gives the `id`. For the fomo portal (its UX03 and UX06), in 1.3.0. Tests: 289 server, 50 unit, 130 e2e passed and 2 skipped.
+- **Hard:** Nothing failed.
+- **Decided:** The other needs of the portal (cursor, partial edit, project states, link to a record) wait in the backlog for a later release. Reason: they change the hub contract, and nothing blocks fomo.
+
 ### 2026-12-24 — B12, votes and comments of editors, built on `b12-votes` (Sonnet)
 
 - **Done:** Brief `docs/briefs/B12-votes-and-comments.md`, sections Hub, Widget, and Limits and checks. Hub: database version 4 (`sent_role`), `visibility` `app`, `GET /api/notes?app=`, export fields `sent_role` and `visibility`, owner filter **app records**. Widget: `send({ board: false })`, `notes(pageKey, { app })`, `withdraw(id)`. Measured: 289 server tests (240 before), 50 unit tests, 127 e2e passed and 2 skipped (124 before). `pinz.js` 13,739 B before and after (gzip -9); `pinz-members.js` 5,026 B to 5,083 B. Not released and not installed.

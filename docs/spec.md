@@ -181,7 +181,7 @@ Server config: `family` with `projects` (name => exact origins), `cookie_domain`
 
 | Call | Result |
 |---|---|
-| `GET /api/me?project=` | `{ name, role }` or `401`. `role` is `member` or `editor`, for this project. |
+| `GET /api/me?project=` | `{ id, name, role }` or `401`. `id` (since 1.3.0) is the stable id of this member. `role` is `member` or `editor`, for this project. |
 | `GET /api/proof?project=` | `{ proof, expires_at }`: the signed role proof (below). `503 not_configured` without a `proof` secret. |
 | `GET /api/notes?project=&page_key=&app=` | `{ notes }`, newest first, maximum 500. `page_key` and `app` are optional. Without `app`: only the records of the board. With `app` (since 1.3.0): 1 to 10 types, separated by commas, and the records on and off the board. A bad list gives `422`, field `app`. Fields: the note record, `author`, `mine`, `status`, `reason`, `received_at`. No member id, token or IP value. |
 | `POST /api/notes` | `{ project, notes }`, maximum 50 notes and 256 KB. `{ results: [{ id, result, field? }] }`. One bad note does not stop the others. |
@@ -206,14 +206,15 @@ Records off the board (1.3.0):
 - The hub does not limit the number of records for each member and target. A page that wants one vote sends the changed vote with the id of the old one. A reader counts the newest record of each member and target, because two devices can make two records.
 - The hub stores the role of the author at the time of the send (`sent_role`). A new record and an update by the author store it. An `unchanged` send does not change it. A client cannot set it.
 
-Host page API: `pinz-members.js` sets `window.Pinz.member` after `GET /api/me` succeeds, and sets it to `null` when the session ends. Each change fires the event `pinz:member` on `window`. Before the first event, `Pinz.member` is undefined.
+Host page API: `pinz-members.js` sets `window.Pinz.member` after `GET /api/me` succeeds, and sets it to `null` when the session ends. Each change fires the event `pinz:member` on `window`. Since 1.3.0, `event.detail.reason` is `logout` (the member signed out), `expired` (the hub ended the session) or empty (a member is present). Before the first event, `Pinz.member` is undefined.
 
 | Member | Meaning |
 |---|---|
-| `name`, `role` | The display name and the role. Use the role to show or hide controls only. A server must check the proof. |
+| `id`, `name`, `role` | The stable member id (a number, since 1.3.0; `null` with an older hub), the display name and the role. Two members can have the same name. Use the role to show or hide controls only. A server must check the proof. |
 | `send({ note, app?, data?, page?, board?, id? })` | Sends one record. Gives `{ id, result }`. `page: false` sends kind `site`, without the page link. `board: false` (since 1.3.0) sends `visibility: 'app'`; the default is `true`. Give `board: false` again with each update. Give the same `id` for a retry, so that the hub makes no second record. |
 | `notes(pageKey?, { app }?)` | The board of the project, or of one page. With `app` (a type or an array of types, since 1.3.0): the records of these types, on and off the board. |
 | `withdraw(id)` | Since 1.3.0. The author removes a record. |
+| `logout()` | Since 1.3.0. Ends the session on this device and clears the cookies, for all projects. Private notes stay. A failed call rejects, and the member stays signed in. |
 | `proof()` | `{ proof, expires_at }`. |
 
 A page that uses `board: false` must first check that `Pinz.member.withdraw` exists. Pinz 1.2.0 ignores `board` and puts the record on the board.
